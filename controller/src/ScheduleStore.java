@@ -34,6 +34,23 @@ final class ScheduleStore {
         return now.toEpochMilli() >= preferences.getLong("armed_at", Long.MAX_VALUE);
     }
 
+    boolean stayAwake() {
+        return preferences.getBoolean("stay_awake", false);
+    }
+
+    void setStayAwake(boolean stay) {
+        preferences.edit().putBoolean("stay_awake", stay).commit();
+    }
+
+    Instant nightSleepAt() {
+        long at = preferences.getLong("night_sleep_at", 0);
+        return at == 0 ? null : Instant.ofEpochMilli(at);
+    }
+
+    void setNightSleepAt(Instant at) {
+        preferences.edit().putLong("night_sleep_at", at == null ? 0 : at.toEpochMilli()).apply();
+    }
+
     void setArmed(FrameSchedule.Transition transition) {
         preferences.edit().putLong("armed_at",
                 transition == null ? Long.MAX_VALUE : transition.at.toEpochMilli()).apply();

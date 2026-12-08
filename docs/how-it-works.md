@@ -118,6 +118,12 @@ are identical before and after.
 `frame-no-telephony.xml` declares that the frame has no telephony. Apps and
 Play then don't expect a phone.
 
+`as9061d_key.kl` maps the front keys. The GSI's generic layout leaves Star
+(scan code 255) unmapped, and Android drops an unmapped key while the screen
+is off, so Star could not wake the frame. The layout marks Star as a wake key
+and keeps the volume keys. Frames flashed before this file existed can load
+the same file from `/data/system/devices/keylayout/` (root, then reboot).
+
 ### 64-bit-only framework
 
 The second, 32-bit zygote spent 3.6 s preloading during startup. It served

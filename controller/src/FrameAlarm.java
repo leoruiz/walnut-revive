@@ -15,6 +15,7 @@ import java.time.Instant;
 public final class FrameAlarm extends BroadcastReceiver {
     private static final String TAG = "FrameController";
     private static final String TRANSITION = "app.ruiz.framecontroller.TRANSITION";
+    private static final String NIGHT_SLEEP = "app.ruiz.framecontroller.NIGHT_SLEEP";
 
     static boolean available(Context context) {
         return context.checkSelfPermission("android.permission.DEVICE_POWER")
@@ -51,8 +52,19 @@ public final class FrameAlarm extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             FrameLan.sync(context);
         }
-        if (Intent.ACTION_BOOT_COMPLETED.equals(action)) FrameKeys.ensureEnabled(context);
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            FrameKeys.ensureEnabled(context);
+            store.setStayAwake(false);
+        }
         if (!available(context)) {
+            return;
+        }
+        if (NIGHT_SLEEP.equals(action)) {
+            Instant due = store.nightSleepAt();
+            if (due != null && !now.isBefore(due) && !store.stayAwake()
+                    && schedule.enabled && !schedule.isAwakeAt(now)) {
+                changePower(context, false);
+            }
             return;
         }
         if (TRANSITION.equals(action) && !store.isDue(now)) {
@@ -82,9 +94,11 @@ public final class FrameAlarm extends BroadcastReceiver {
             if (wake) {
                 PowerManager.class.getMethod("wakeUp", long.class, int.class, String.class)
                         .invoke(power, SystemClock.uptimeMillis(), 0, TAG);
+                used(context);
             } else {
                 PowerManager.class.getMethod("goToSleep", long.class)
                         .invoke(power, SystemClock.uptimeMillis());
+                asleep(context);
             }
             return true;
         } catch (ReflectiveOperationException | RuntimeException error) {
@@ -95,6 +109,39 @@ public final class FrameAlarm extends BroadcastReceiver {
 
     static void setPower(Context context, boolean wake) {
         if (changePower(context, wake) && wake) PhotoApp.open(context);
+    }
+
+    /** Restarts the idle timer of a wake by hand during the schedule's sleep hours. */
+    static void used(Context context) {
+        ScheduleStore store = new ScheduleStore(context);
+        Instant at = available(context)
+                ? NightWake.sleepAt(store.load(), Instant.now(), store.stayAwake()) : null;
+        AlarmManager manager = context.getSystemService(AlarmManager.class);
+        PendingIntent event = nightSleep(context);
+        if (at == null) {
+            manager.cancel(event);
+        } else {
+            manager.setExact(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), event);
+        }
+        store.setNightSleepAt(at);
+    }
+
+    /** The screen went off: a stay-awake request ends with it. */
+    static void asleep(Context context) {
+        ScheduleStore store = new ScheduleStore(context);
+        store.setStayAwake(false);
+        store.setNightSleepAt(null);
+        context.getSystemService(AlarmManager.class).cancel(nightSleep(context));
+    }
+
+    static void setStayAwake(Context context, boolean stay) {
+        new ScheduleStore(context).setStayAwake(stay);
+        used(context);
+    }
+
+    private static PendingIntent nightSleep(Context context) {
+        return PendingIntent.getBroadcast(context, 1,
+                new Intent(context, FrameAlarm.class).setAction(NIGHT_SLEEP), PendingIntent.FLAG_IMMUTABLE);
     }
 
     static String lastSleepReason(PowerManager power) {

@@ -29,7 +29,9 @@ default.
 An Accessibility service, **Frame Controller hardware keys**, reads the touch
 keys and the hand-gesture sensor:
 
-- **Star** wakes the screen and opens the photo app.
+- **Star** wakes the screen and opens the photo app. **Holding** it for a
+  second turns the screen off. Waking from off needs the image's key layout
+  (see [how it works](how-it-works.md)).
 - **Hand swipes** send Left/Right arrow keys, corrected for the frame's
   rotation, but only while the photo app is in front. Fotoo responds to
   arrow keys; other apps may not.
@@ -50,6 +52,11 @@ stays on (0–60 s), through the `frame-led` helper in the image.
 than wake means the next day. Wake also opens the photo app. Exact alarms
 drive it, so it works while the screen is off. Turn off the photo app's own
 schedule so the two don't fight.
+
+Waking the frame during sleep hours (Star or the LAN `wake`) is temporary: it
+turns off again 30 minutes after the last key, swipe or wake, unless the
+scheduled wake comes first. The LAN `stay_awake` command suspends this until
+the frame next turns off or restarts.
 
 ## LAN remote
 
@@ -86,9 +93,10 @@ java -jar frame-lan-client.jar send FRAME_IP ~/.frame.key '{"action":"status"}'
 
 | Action | Fields | Effect |
 |---|---|---|
-| `status` | | Screen state, photo app and whether it's in front, time zone, volume, brightness, last sleep reason |
+| `status` | | Screen state, photo app and whether it's in front, time zone, volume, brightness, last sleep reason, `stay_awake`, `night_sleep_at` (UTC, or null) |
 | `open` | | Open the photo app |
 | `wake` / `sleep` | | Screen on (and open the photo app) / screen off |
+| `stay_awake` | `value` true/false | Keep a night-time wake on until the frame next turns off |
 | `next` / `previous` | | Arrow key to the photo app |
 | `volume` | `value` 0–max | Media volume |
 | `brightness` | `value` 1–255 | Screen brightness |

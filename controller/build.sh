@@ -12,6 +12,7 @@ javac --release 8 -cp "out/classes:$FRAME_PAIRING_JAR" -d out/tests tests/*.java
 java -cp out/classes:out/tests app.ruiz.framecontroller.DisplayWindowTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.StatusApiTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameScheduleTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.NightWakeTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameKeyMapTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.PhotoAppListTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.AccessibilityListTest

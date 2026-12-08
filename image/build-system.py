@@ -446,6 +446,7 @@ def main():
                 ("frame-led.rc", "/system/etc/init/frame-led.rc", 0o644, 0, SYSTEM_FILE),
                 ("frame-no-telephony.xml", "/system/etc/permissions/frame-no-telephony.xml", 0o644, 0, SYSTEM_FILE),
                 ("walnut.rc", "/system/etc/init/walnut.rc", 0o644, 0, SYSTEM_FILE),
+                ("as9061d_key.kl", "/system/usr/keylayout/as9061d_key.kl", 0o644, 0, SYSTEM_FILE),
                 ("walnut-on-boot.sh", "/system/bin/walnut-on-boot.sh", 0o755, 2000, PHHSU_EXEC)):
             image.add(WALNUT / name, path, mode, 0, gid, label, stamp)
         image.commit()

@@ -246,7 +246,9 @@ public final class FrameLan extends Service {
                                 Settings.System.SCREEN_OFF_TIMEOUT, -1))
                         .put("keyguard_showing", getSystemService(KeyguardManager.class).isKeyguardLocked())
                         .put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC))
-                        .put("brightness", Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128));
+                        .put("brightness", Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128))
+                        .put("stay_awake", new ScheduleStore(this).stayAwake())
+                        .put("night_sleep_at", nullable(nightSleepAt()));
             case "open":
                 return launchPhotoApp(result);
             case "wake":
@@ -255,6 +257,11 @@ public final class FrameLan extends Service {
             case "sleep":
                 if (!FrameAlarm.changePower(this, false)) throw new IllegalStateException();
                 break;
+            case "stay_awake":
+                Object stay = data.get("value");
+                if (!(stay instanceof Boolean)) throw new IllegalArgumentException();
+                FrameAlarm.setStayAwake(this, (Boolean) stay);
+                return result.put("stay_awake", stay).put("night_sleep_at", nullable(nightSleepAt()));
             case "screen_timeout":
                 int timeout = range(data, "seconds", 30, 86400) * 1000;
                 if (!Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT,
@@ -348,6 +355,11 @@ public final class FrameLan extends Service {
         return result.put("ok", requested)
                 .put("photo_app_launch", nullable(PhotoApp.lastLaunch()))
                 .put("photo_app_foreground", foreground);
+    }
+
+    private String nightSleepAt() {
+        Instant at = new ScheduleStore(this).nightSleepAt();
+        return at == null ? null : at.toString();
     }
 
     private static Object nullable(String value) {

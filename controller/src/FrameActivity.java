@@ -48,7 +48,7 @@ public final class FrameActivity extends Activity {
         if (checkSelfPermission("android.permission.INJECT_EVENTS") == PackageManager.PERMISSION_GRANTED) {
             addButton(layout, "Enable Frame Controller hardware keys in Accessibility",
                     () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-            addKeyToggle(layout, "Star opens photos", "star");
+            addKeyToggle(layout, "Star: tap for photos, hold to turn off", "star");
             addKeyToggle(layout, "Volume buttons", "volume");
             addKeyToggle(layout, "Portrait gestures", "portrait");
             addKeyToggle(layout, "Landscape gestures", "landscape");

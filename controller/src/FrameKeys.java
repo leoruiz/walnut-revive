@@ -20,14 +20,19 @@ import java.lang.reflect.Method;
 
 public final class FrameKeys extends AccessibilityService {
     private static final String TAG = "FrameController";
+    private static final long HOLD_TO_SLEEP_MS = 1000;
     private static volatile FrameKeys active;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable holdStar = () -> FrameAlarm.changePower(this, false);
     private boolean observingScreen;
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
                 FrameLights.pulse(context);
+                FrameAlarm.used(context);
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
                 FrameLights.request(0);
+                FrameAlarm.asleep(context);
             }
         }
     };
@@ -44,6 +49,7 @@ public final class FrameKeys extends AccessibilityService {
     }
 
     @Override public void onDestroy() {
+        handler.removeCallbacks(holdStar);
         if (active == this) active = null;
         if (observingScreen) {
             unregisterReceiver(screen);
@@ -101,10 +107,14 @@ public final class FrameKeys extends AccessibilityService {
         if ("as9061d_key".equals(input.getName())) {
             if (press && (scan == 255 || scan == 114 || scan == 115)) {
                 FrameLights.pulse(this);
+                FrameAlarm.used(this);
             }
             if (scan == 255) {
                 if (press && prefs.getBoolean("star", true)) {
                     FrameAlarm.setPower(this, true);
+                    handler.postDelayed(holdStar, HOLD_TO_SLEEP_MS);
+                } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                    handler.removeCallbacks(holdStar);
                 }
                 return true;
             }
@@ -120,6 +130,7 @@ public final class FrameKeys extends AccessibilityService {
                         prefs.getBoolean("portrait", true), prefs.getBoolean("landscape", true));
                 if (direction != 0) {
                     FrameLights.pulse(this);
+                    FrameAlarm.used(this);
                     injectArrow(direction);
                 }
             }

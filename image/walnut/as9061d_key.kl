@@ -1,0 +1,7 @@
+# Lenovo Smart Frame front keys (input device "as9061d_key").
+# Generic.kl leaves Star (scan 255) unmapped, so Android dropped it while the
+# screen was off. WAKE lets Star wake the frame; the controller handles it
+# while the screen is on. Volume keys keep their Generic.kl meaning.
+key 114   VOLUME_DOWN
+key 115   VOLUME_UP
+key 255   STAR              WAKE
