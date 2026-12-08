@@ -190,7 +190,8 @@ Then two dim icons appear in the bottom-right corner: **Open photos** and
    In **Settings › System › Date & time**, set the time zone.
 2. **Google:** open **Play Store** from **Settings › Apps** (there is no app
    drawer), sign in and install your photo app. [Fotoo](https://play.google.com/store/apps/details?id=com.bo.fotoo)
-   is the default; set it up and buy Premium there if you want it.
+   is the default; set it up and buy Premium there if you want it. The
+   controller grants it location and photo access, so it doesn't ask.
 3. **Frame settings:** open it from the Frame Home icon or with
    `adb -s $S shell am start -n app.ruiz.framecontroller/.FrameActivity`.
    - Turn on **Enable Frame Controller hardware keys in Accessibility** if

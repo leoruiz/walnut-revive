@@ -13,17 +13,25 @@ vendor device and model are `Walnut` / `Lenovo CD-3L501F`. The check runs
 before the command queue or credits change. All other hardware behaves as
 before.
 
-**Without this fix, everything else in Frame OS works**, but you can't pair
-Bluetooth devices: no Bluetooth mouse or speaker. Use a wired mouse with an
-OTG adapter, or scrcpy over USB.
+**Without this fix, everything else in Frame OS works**, but scanning for
+Bluetooth devices crashes Bluetooth. Use a wired mouse with an OTG adapter,
+scrcpy over USB, or [control mode](../docs/controller.md#control-mode).
 
 ## What was tested
 
-The patched library was built once and runs on the reference frame, baked
+The patched library was built once and runs on the reference frames, baked
 in with `--bluetooth-jni`. With it, the crash stopped. The guard logged the
-unsolicited completions, and Bluetooth stayed on. A Bluetooth mouse was
-discovered and paired, and it reconnected after Bluetooth was turned off and
-on. An explicit cancel by the user wasn't tested separately.
+unsolicited completions, and Bluetooth stayed on. Scans list nearby classic
+and Bluetooth LE devices. A Microsoft Wedge Touch Mouse (classic BR/EDR)
+paired on Frame OS 0.6.2 and works as a pointer. An explicit cancel by the
+user wasn't tested separately.
+
+To pair, put the device in pairing mode while **Pair new device** is open
+(it only appears while it's blinking), select it, and confirm **Pair**
+within about 30 seconds; the mouse drops the connection if nobody confirms.
+Without a mouse, use [control mode](../docs/controller.md#control-mode) to
+reach the dialog.
+
 `walnut-inquiry-cancel-test.py` replays the added guard in 11 host
 cases, including the captured bytes:
 

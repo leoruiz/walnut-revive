@@ -284,6 +284,9 @@ public final class FrameLan extends Service {
             case "next": case "previous":
                 if (!FrameKeys.navigate(action.equals("next") ? 1 : -1)) throw new IllegalStateException();
                 break;
+            case "key":
+                if (!FrameKeys.press(data.getString("key"))) throw new IllegalStateException();
+                break;
             case "volume":
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC,
                         range(data, "value", 0, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);

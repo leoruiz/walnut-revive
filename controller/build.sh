@@ -14,7 +14,11 @@ java -cp out/classes:out/tests app.ruiz.framecontroller.StatusApiTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameScheduleTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.NightWakeTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameKeyMapTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.GestureFilterTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.ControlModeTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.PhotoAppListTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.PhotoAppGrantsTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.FocusRepairTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.AccessibilityListTest
 java -cp "out/classes:out/tests:$FRAME_PAIRING_JAR" app.ruiz.framecontroller.FrameWireTest
 javac --release 8 -cp "$FRAME_PAIRING_JAR" -d out/client src/FrameWire.java client/FrameClient.java

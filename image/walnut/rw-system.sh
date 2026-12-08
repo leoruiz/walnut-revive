@@ -44,4 +44,11 @@ resetprop_phh ro.bluetooth.a2dp_offload.supported false
 # init.zygote64_32.rc no longer defines zygote_secondary in this image.
 resetprop_phh ro.product.cpu.abilist arm64-v8a
 resetprop_phh ro.product.cpu.abilist32 ''
+# Gesture sensor (APDS-9500) IR LED. Lenovo's kernel drives it at 0x0f, and the
+# glass reflects enough of it to blind the sensor to most swipes; 0x07 sees
+# nearly every one. The kernel only rewrites it on a sensor mode change, which
+# Frame OS never makes. init may not write sysfs, so this runs here. See
+# docs/how-it-works.md.
+LED=/sys/bus/i2c/devices/0-0073/led_current
+[ -e $LED ] && echo 07 > $LED
 exit 0

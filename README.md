@@ -17,10 +17,13 @@ download the public inputs, check their pinned hashes and build your own image.
   longer.
 - Star opens the photo app. A hand swipe across the front changes photos, with
   direction corrected for rotation.
+- Press Star twice for control mode: swipes, + and − operate any screen, such
+  as the photo app's settings, without a computer.
+- The photo app gets location and photo permissions without a prompt.
 - The screen turns off and on at set times.
 - The touch-key lights work.
-- An optional encrypted LAN remote for status, next/previous, sleep/wake,
-  brightness, volume and the schedule.
+- An optional encrypted LAN remote for status, next/previous, arrow keys,
+  sleep/wake, brightness, volume and the schedule.
 - A Home screen that shows a pattern until the photo app appears. If the app
   fails to open, two icons appear: **Open photos** and **Frame settings**.
 

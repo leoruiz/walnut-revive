@@ -24,6 +24,19 @@ every app with a launcher entry. A choice is saved only if Android can launch
 it. [Fotoo](https://play.google.com/store/apps/details?id=com.bo.fotoo) is the
 default.
 
+Nobody can answer Android's permission prompts on the frame, so the
+controller grants the chosen app these permissions if it requests them:
+location (approximate and precise, for weather) and photos and videos
+(`READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_EXTERNAL_STORAGE`,
+`ACCESS_MEDIA_LOCATION`, for pictures stored on the frame). It grants them
+at boot, after a controller update, when the app is installed or updated
+(while the key service runs) and when you choose the app. Phone, accounts,
+audio and notifications are left to Android. A permission revoked in
+Android's settings comes back at the next of those events. The list is
+`PhotoAppGrants`; the platform signature gives the controller
+`GRANT_RUNTIME_PERMISSIONS`. An image's default-permissions file can't do
+this, because Android applies those only to apps in the system image.
+
 ## Keys and lights
 
 An Accessibility service, **Frame Controller hardware keys**, reads the touch
@@ -34,8 +47,31 @@ keys and the hand-gesture sensor:
   (see [how it works](how-it-works.md)).
 - **Hand swipes** send Left/Right arrow keys, corrected for the frame's
   rotation, but only while the photo app is in front. Fotoo responds to
-  arrow keys; other apps may not.
+  arrow keys; other apps may not. Up/down swipes do nothing here.
 - **+/−** pass through as volume keys.
+
+The sensor often reports a hand's return motion as a swipe the opposite way,
+up to about 1.1 s later. The controller ignores a swipe opposite to the last
+accepted one within 1.2 s (`GestureFilter`); a repeated swipe the same way is
+never dropped. To reverse on purpose, wait a moment. Pulling the hand toward
+you after a swipe, instead of back across the sensor, avoids the echo.
+
+### Control mode
+
+**Press Star twice** (within 0.5 s) to operate any screen without a mouse,
+for example Fotoo's settings. While it lasts, a thin light-blue border
+outlines the screen and the key lights stay on.
+
+- Swipes are arrow keys in all four directions, corrected for rotation.
+- **+** selects (D-pad center); **−** is Back.
+- **Star** leaves and reopens the photo app at its slideshow, whatever
+  screen it was on. Control mode also ends after 2 minutes without a key or
+  swipe (also reopening the photo app) or when the screen turns off.
+
+Dialogs such as Android's permission prompt open with nothing selected, and
+arrow keys can't reach their buttons. In control mode (and for LAN `key`),
+the first arrow on such a screen selects its first button instead of moving
+(`FocusRepair`).
 
 Each can be turned off in Frame settings. The controller re-enables the
 service at every boot unless Key Mapper's service is on. Turning the service
@@ -52,6 +88,13 @@ stays on (0–60 s), through the `frame-led` helper in the image.
 than wake means the next day. Wake also opens the photo app. Exact alarms
 drive it, so it works while the screen is off. Turn off the photo app's own
 schedule so the two don't fight.
+
+After a restart, the screen follows the schedule: on during wake hours, off
+during sleep hours, and always on without a schedule. Android's SystemUI would
+otherwise turn the screen back off at start when it was off at shutdown (the
+`restart_nap_after_start` setting), so a frame restarted while asleep stayed
+dark until its next scheduled wake. The controller clears that setting at boot
+and turns the screen back on a few seconds after SystemUI's nap.
 
 Waking the frame during sleep hours (Star or the LAN `wake`) is temporary: it
 turns off again 30 minutes after the last key, swipe or wake, unless the
@@ -98,6 +141,7 @@ java -jar frame-lan-client.jar send FRAME_IP ~/.frame.key '{"action":"status"}'
 | `wake` / `sleep` | | Screen on (and open the photo app) / screen off |
 | `stay_awake` | `value` true/false | Keep a night-time wake on until the frame next turns off |
 | `next` / `previous` | | Arrow key to the photo app |
+| `key` | `key` `up`/`down`/`left`/`right`/`select`/`back` | The key to whatever is in front, as in control mode (screen must be on). For a future phone remote relayed by Switchboard |
 | `volume` | `value` 0–max | Media volume |
 | `brightness` | `value` 1–255 | Screen brightness |
 | `orientation` | `value` -1–3 | -1 auto-rotate, 0–3 fixed rotation |
@@ -116,7 +160,24 @@ Rebuild with `controller/build.sh` and install over the built-in copy:
 adb install -r controller/out/frame-controller-system.apk
 ```
 
-The version code must be higher than the installed one. **Never run
+The version code must be higher than the installed one. If the install hangs,
+Play Protect is waiting for an answer to "send app for scanning?". On the
+LiteGapps Play Store this dialog sometimes fails to open (`PlayProtectDialogsActivity
+started without readable params` in logcat), so nothing appears on screen. Stop
+the install and use this instead:
+
+```bash
+adb push controller/out/frame-controller-system.apk /data/local/tmp/fc.apk
+adb shell settings put global verifier_verify_adb_installs 0
+adb shell pm install -r /data/local/tmp/fc.apk
+adb shell settings delete global verifier_verify_adb_installs
+adb shell rm /data/local/tmp/fc.apk
+```
+
+Don't take screenshots during an install over USB: on frame 002 the USB link
+dropped during one, and the frame had to be unplugged and replugged.
+
+**Never run
 `pm uninstall-system-updates app.ruiz.framecontroller`**: it erases the
 controller's settings (LAN pairing, schedule) and Android turns off its key
 service.

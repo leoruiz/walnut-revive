@@ -187,6 +187,29 @@ prompt once. SELinux and verity stay enforcing; only the notices go.
 send the key-backlight command to `/dev/as9061d`. The controller
 asks it over a socket to light the keys after a press or swipe.
 
+### Gesture sensor LED
+
+The hand-gesture sensor (an APDS-9500 at I²C `0-0073`) shines an infrared
+LED through the front glass. Lenovo's kernel sets its current (register
+0x32) to 0x0f, and the glass reflects enough of that light to blind the
+sensor: on the reference frames it missed most swipes. At 0x07 it caught
+nearly every swipe, from close up to about 20 cm, in both orientations.
+The 2020 kernel source records 7 ("~100 mA") as the driver's default, though
+its register tables write 0x15.
+
+`rw-system.sh` writes `07` to `/sys/bus/i2c/devices/0-0073/led_current` at
+boot. The kernel rewrites the register only when the sensor changes mode
+(its sleep watchdog just suspends and resumes it), which Frame OS never
+does. The write can't go in an init `.rc` file: the policy has
+`neverallow init sysfs:file { open write }`. `rw-system.sh` runs as
+`phhsu_daemon`, which may write it.
+
+The sensor reports each swipe as a scan code, fixed to the sensor rather
+than the screen. With the frame upright in portrait, a hand moving right is
+249, left 250, up 251 and down 252. The controller turns these into arrow
+keys for the current rotation and drops the sensor's echo of a returning
+hand (see [controller.md](controller.md#keys-and-lights)).
+
 ### Auto-rotate on by default
 
 The `FrameDefaults` overlay turns on accelerometer rotation for a fresh data

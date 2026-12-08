@@ -5,8 +5,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Process;
+import android.os.UserHandle;
 import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +37,46 @@ final class PhotoApp {
 
     /** Saves the choice only if Android can launch that package. */
     static boolean select(Context context, String packageName) {
-        return intent(context, packageName) != null
-                && prefs(context).edit().putString(KEY, packageName).commit();
+        if (intent(context, packageName) == null
+                || !prefs(context).edit().putString(KEY, packageName).commit()) return false;
+        grantPermissions(context);
+        return true;
+    }
+
+    /** Grants the chosen app the permissions in {@link PhotoAppGrants} it still lacks. */
+    static void grantPermissions(Context context) {
+        String packageName = selected(context);
+        PackageManager pm = context.getPackageManager();
+        PackageInfo info;
+        try {
+            info = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS);
+        } catch (PackageManager.NameNotFoundException missing) {
+            return;
+        }
+        String[] requested = info.requestedPermissions;
+        List<String> held = new ArrayList<>();
+        for (int i = 0; requested != null && i < requested.length; i++) {
+            if ((info.requestedPermissionsFlags[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {
+                held.add(requested[i]);
+            }
+        }
+        List<String> missing = PhotoAppGrants.missing(requested, held.toArray(new String[0]));
+        if (missing.isEmpty()) return;
+        try {
+            java.lang.reflect.Method grant = PackageManager.class.getMethod(
+                    "grantRuntimePermission", String.class, String.class, UserHandle.class);
+            for (String permission : missing) {
+                try {
+                    grant.invoke(pm, packageName, permission, Process.myUserHandle());
+                } catch (java.lang.reflect.InvocationTargetException refused) {
+                    // One refusal (e.g. a restricted permission) must not block the rest.
+                    Log.w(TAG, "Could not grant " + permission + " to " + packageName, refused.getCause());
+                }
+            }
+            Log.i(TAG, "Granted " + missing + " to " + packageName);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            Log.e(TAG, "Could not grant permissions to " + packageName, error);
+        }
     }
 
     static String label(Context context) {
@@ -99,6 +140,15 @@ final class PhotoApp {
     }
 
     static boolean open(Context context) {
+        return launch(context, Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** Opens the photo app fresh, closing any of its settings screens. */
+    static boolean restart(Context context) {
+        return launch(context, Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    }
+
+    private static boolean launch(Context context, int flags) {
         Intent launch = intent(context);
         if (launch == null) {
             lastLaunch = "activity_unavailable";
@@ -106,7 +156,7 @@ final class PhotoApp {
             return false;
         }
         try {
-            context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            context.startActivity(launch.addFlags(flags));
             lastLaunch = "requested";
             return true;
         } catch (RuntimeException error) {

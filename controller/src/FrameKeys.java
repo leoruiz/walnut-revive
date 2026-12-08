@@ -21,9 +21,24 @@ import java.lang.reflect.Method;
 public final class FrameKeys extends AccessibilityService {
     private static final String TAG = "FrameController";
     private static final long HOLD_TO_SLEEP_MS = 1000;
+    private static final int CONTROL_LIGHT_SECONDS = 60;
+    private static final long CONTROL_LIGHT_REFRESH_MS = 30_000;
     private static volatile FrameKeys active;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable holdStar = () -> FrameAlarm.changePower(this, false);
+    private final ControlMode control = new ControlMode();
+    private final ControlBorder border = new ControlBorder(this);
+    private final GestureFilter gestures = new GestureFilter();
+    private final Runnable controlIdle = () -> {
+        control.leave();
+        leftControl(true);
+    };
+    private final Runnable controlLights = new Runnable() {
+        @Override public void run() {
+            FrameLights.request(CONTROL_LIGHT_SECONDS);
+            handler.postDelayed(this, CONTROL_LIGHT_REFRESH_MS);
+        }
+    };
     private boolean observingScreen;
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -31,8 +46,22 @@ public final class FrameKeys extends AccessibilityService {
                 FrameLights.pulse(context);
                 FrameAlarm.used(context);
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                if (control.active()) {
+                    control.leave();
+                    leftControl(false);
+                }
                 FrameLights.request(0);
                 FrameAlarm.asleep(context);
+            }
+        }
+    };
+
+    /** The photo app installed or updated from Play gets its permissions before it first asks. */
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            android.net.Uri data = intent.getData();
+            if (data != null && PhotoApp.isPackage(context, data.getSchemeSpecificPart())) {
+                PhotoApp.grantPermissions(context);
             }
         }
     };
@@ -43,6 +72,9 @@ public final class FrameKeys extends AccessibilityService {
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
             filter.addAction(Intent.ACTION_SCREEN_OFF);
             registerReceiver(screen, filter, Context.RECEIVER_NOT_EXPORTED);
+            IntentFilter added = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+            added.addDataScheme("package");
+            registerReceiver(packages, added, Context.RECEIVER_NOT_EXPORTED);
             observingScreen = true;
             if (getSystemService(android.os.PowerManager.class).isInteractive()) FrameLights.pulse(this);
         }
@@ -50,9 +82,13 @@ public final class FrameKeys extends AccessibilityService {
 
     @Override public void onDestroy() {
         handler.removeCallbacks(holdStar);
+        handler.removeCallbacks(controlIdle);
+        handler.removeCallbacks(controlLights);
+        border.hide();
         if (active == this) active = null;
         if (observingScreen) {
             unregisterReceiver(screen);
+            unregisterReceiver(packages);
             observingScreen = false;
             FrameLights.request(0);
         }
@@ -66,9 +102,30 @@ public final class FrameKeys extends AccessibilityService {
 
     static boolean navigate(int direction) {
         FrameKeys service = active;
-        if (service == null || !service.photoAppActive()) return false;
-        Display display = service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
-        return display != null && display.getState() == Display.STATE_ON && service.injectArrow(direction);
+        if (service == null || !service.photoAppActive() || service.display() == null) return false;
+        FrameAlarm.used(service);
+        return service.inject(direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);
+    }
+
+    /** A LAN remote key for whatever is in front, as in control mode. */
+    static boolean press(String name) {
+        int key = remoteKey(name);
+        FrameKeys service = active;
+        if (service == null || service.display() == null) return false;
+        FrameAlarm.used(service);
+        return service.remote(key);
+    }
+
+    static int remoteKey(String name) {
+        switch (name) {
+            case "up": return KeyEvent.KEYCODE_DPAD_UP;
+            case "down": return KeyEvent.KEYCODE_DPAD_DOWN;
+            case "left": return KeyEvent.KEYCODE_DPAD_LEFT;
+            case "right": return KeyEvent.KEYCODE_DPAD_RIGHT;
+            case "select": return KeyEvent.KEYCODE_DPAD_CENTER;
+            case "back": return KeyEvent.KEYCODE_BACK;
+            default: throw new IllegalArgumentException("Unknown key " + name);
+        }
     }
 
     /** Re-enables this service at boot unless Key Mapper owns the buttons. */
@@ -106,36 +163,100 @@ public final class FrameKeys extends AccessibilityService {
         SharedPreferences prefs = preferences(this);
         if ("as9061d_key".equals(input.getName())) {
             if (press && (scan == 255 || scan == 114 || scan == 115)) {
-                FrameLights.pulse(this);
+                lightKeys();
                 FrameAlarm.used(this);
             }
             if (scan == 255) {
                 if (press && prefs.getBoolean("star", true)) {
-                    FrameAlarm.setPower(this, true);
                     handler.postDelayed(holdStar, HOLD_TO_SLEEP_MS);
+                    switch (control.star(event.getEventTime())) {
+                        case WAKE: FrameAlarm.setPower(this, true); break;
+                        case ENTER: enteredControl(); break;
+                        case EXIT: leftControl(true); break;
+                    }
                 } else if (event.getAction() == KeyEvent.ACTION_UP) {
                     handler.removeCallbacks(holdStar);
                 }
                 return true;
             }
-            return (scan == 114 || scan == 115) && !prefs.getBoolean("volume", true);
+            if (scan != 114 && scan != 115) return false;
+            if (control.active()) {
+                if (press) {
+                    keepControl();
+                    inject(scan == 115 ? KeyEvent.KEYCODE_DPAD_CENTER : KeyEvent.KEYCODE_BACK);
+                }
+                return true;
+            }
+            return !prefs.getBoolean("volume", true);
         }
         if (!"gesture".equals(input.getName()) || scan < 249 || scan > 252) {
             return false;
         }
-        if (press && photoAppActive()) {
-            Display display = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
-            if (display != null && display.getState() == Display.STATE_ON) {
+        if (press && gestures.accept(scan, event.getEventTime())) {
+            Display display = display();
+            if (display != null && control.active()) {
+                keepControl();
+                lightKeys();
+                FrameAlarm.used(this);
+                remote(arrowKey(FrameKeyMap.arrow(scan, display.getRotation())));
+            } else if (display != null && photoAppActive()) {
                 int direction = FrameKeyMap.direction(scan, display.getRotation(),
                         prefs.getBoolean("portrait", true), prefs.getBoolean("landscape", true));
                 if (direction != 0) {
-                    FrameLights.pulse(this);
+                    lightKeys();
                     FrameAlarm.used(this);
-                    injectArrow(direction);
+                    inject(direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);
                 }
             }
         }
         return true;
+    }
+
+    private void enteredControl() {
+        Log.i(TAG, "Control mode on");
+        handler.removeCallbacks(controlLights);
+        controlLights.run();
+        border.show();
+        keepControl();
+    }
+
+    private void keepControl() {
+        handler.removeCallbacks(controlIdle);
+        handler.postDelayed(controlIdle, ControlMode.IDLE_MS);
+    }
+
+    /** Back to the slideshow, whatever screen of the photo app was left open. */
+    private void leftControl(boolean screenOn) {
+        Log.i(TAG, "Control mode off");
+        handler.removeCallbacks(controlIdle);
+        handler.removeCallbacks(controlLights);
+        border.hide();
+        if (screenOn) {
+            FrameLights.pulse(this);
+            PhotoApp.restart(this);
+        }
+    }
+
+    private void lightKeys() {
+        if (control.active()) {
+            FrameLights.request(CONTROL_LIGHT_SECONDS);
+        } else {
+            FrameLights.pulse(this);
+        }
+    }
+
+    private static int arrowKey(FrameKeyMap.Arrow arrow) {
+        switch (arrow) {
+            case UP: return KeyEvent.KEYCODE_DPAD_UP;
+            case DOWN: return KeyEvent.KEYCODE_DPAD_DOWN;
+            case LEFT: return KeyEvent.KEYCODE_DPAD_LEFT;
+            default: return KeyEvent.KEYCODE_DPAD_RIGHT;
+        }
+    }
+
+    private Display display() {
+        Display display = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        return display != null && display.getState() == Display.STATE_ON ? display : null;
     }
 
     private boolean photoAppActive() {
@@ -148,24 +269,48 @@ public final class FrameKeys extends AccessibilityService {
         }
     }
 
-    private boolean injectArrow(int direction) {
+    /** A control-mode or LAN key; an arrow first selects a control if the screen has none. */
+    private boolean remote(int key) {
+        boolean arrow = key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+        return arrow && selectFirstControl() || inject(key);
+    }
+
+    private boolean selectFirstControl() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo target = FocusRepair.target(root,
+                root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT), NODES);
+        return target != null && target.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+    }
+
+    private static final FocusRepair.Tree<AccessibilityNodeInfo> NODES = new FocusRepair.Tree<AccessibilityNodeInfo>() {
+        @Override public boolean selectable(AccessibilityNodeInfo node) {
+            return node.isFocusable() && node.isEnabled() && node.isVisibleToUser();
+        }
+        @Override public int count(AccessibilityNodeInfo node) { return node.getChildCount(); }
+        @Override public AccessibilityNodeInfo child(AccessibilityNodeInfo node, int index) {
+            return node.getChild(index);
+        }
+    };
+
+    private boolean inject(int key) {
         try {
             Object input = getSystemService(Context.INPUT_SERVICE);
             Method inject = input.getClass().getMethod("injectInputEvent", InputEvent.class, int.class);
             long now = SystemClock.uptimeMillis();
-            int key = direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
             boolean delivered = true;
             for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
                 KeyEvent event = new KeyEvent(now, now, action, key, 0, 0,
                         -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
                 if (!Boolean.TRUE.equals(inject.invoke(input, event, 0))) {
-                    Log.w(TAG, "Android did not accept frame arrow");
+                    Log.w(TAG, "Android did not accept frame key " + key);
                     delivered = false;
                 }
             }
             return delivered;
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.e(TAG, "Could not deliver frame arrow", error);
+            Log.e(TAG, "Could not deliver frame key " + key, error);
             return false;
         }
     }

@@ -51,10 +51,12 @@ public final class FrameAlarm extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             FrameLan.sync(context);
+            PhotoApp.grantPermissions(context);
         }
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             FrameKeys.ensureEnabled(context);
             store.setStayAwake(false);
+            clearRestartNap(context);
         }
         if (!available(context)) {
             return;
@@ -78,7 +80,7 @@ public final class FrameAlarm extends BroadcastReceiver {
         store.setArmed(arm(context, schedule, now));
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) && FrameHome.isDefault(context)) {
-            if (schedule.enabled && !schedule.isAwakeAt(now)) changePower(context, false);
+            changePower(context, !schedule.enabled || schedule.isAwakeAt(now));
             return;
         }
         if (schedule.enabled) {
@@ -104,6 +106,17 @@ public final class FrameAlarm extends BroadcastReceiver {
         } catch (ReflectiveOperationException | RuntimeException error) {
             Log.e(TAG, "Display action failed", error);
             return false;
+        }
+    }
+
+    /**
+     * SystemUI records whether the screen was off and, on its next start, puts the
+     * device back to sleep. Boot power belongs to the schedule instead.
+     */
+    private static void clearRestartNap(Context context) {
+        if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                == PackageManager.PERMISSION_GRANTED) {
+            Settings.Secure.putInt(context.getContentResolver(), "restart_nap_after_start", 0);
         }
     }
 
