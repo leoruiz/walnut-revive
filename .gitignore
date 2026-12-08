@@ -1,0 +1,9 @@
+controller/out/
+*.img
+*.pem
+*.pk8
+*.jks
+*.key
+__pycache__/
+.DS_Store
+._*

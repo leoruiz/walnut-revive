@@ -1,0 +1,9 @@
+service frame-led /system/bin/frame-led
+    class late_start
+    user system
+    group system
+    socket frame-led seqpacket 0666 system system u:r:frame_led:s0
+    disabled
+
+on property:ro.product.vendor.device=Walnut && property:sys.boot_completed=1
+    start frame-led

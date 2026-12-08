@@ -1,0 +1,120 @@
+# Paths removed from the LineageOS 20 GSI system image, grouped by reason.
+# Every path must exist; directories are removed recursively.
+#
+# Unused apps (camera, calendar, clock, music, calculator, recorder,
+# wallpapers, easter egg).
+/system/product/app/ExactCalculator
+/system/product/app/Recorder
+/system/product/app/Aperture
+/system/product/app/ApertureLensLauncher
+/system/product/app/Etar
+/system/product/app/Backgrounds
+/system/product/app/DeskClock
+/system/product/priv-app/Eleven
+/system/app/EasterEgg
+/system/priv-app/LiveWallpapersPicker
+#
+# Radio helpers with no use on a Wi-Fi-only frame: the Qualcomm RIL helper
+# starts as a persistent process; carrier WAP Push is optional.
+/system/app/QcRilAm
+/system/system_ext/app/WAPPushManager
+#
+# Package trim: every installed package costs app-data preparation at unlock
+# and a package scan at startup. Unused theme/icon/font/cutout/navbar
+# overlays and phone, contacts, messaging, browser, gallery, print, NFC and
+# SIM apps.
+/system/app/BluetoothMidiService
+/system/app/BookmarkProvider
+/system/app/CameraExtensionsProxy
+/system/app/CarrierDefaultApp
+/system/app/HTMLViewer
+/system/app/NfcNci
+/system/app/PartnerBookmarksProvider
+/system/app/PrintRecommendationService
+/system/app/SimAppDialog
+/system/app/Stk
+/system/priv-app/BuiltInPrintService
+/system/priv-app/CallLogBackup
+/system/priv-app/CellBroadcastLegacyApp
+/system/priv-app/DynamicSystemInstallationService
+/system/priv-app/Tag
+/system/product/app/Gallery2
+/system/product/app/GoogleContactsSyncAdapter
+/system/product/app/Jelly
+/system/product/app/LocalContactsBackup
+/system/product/app/messaging
+/system/product/app/PhotoTable
+/system/product/app/ThemesStub
+/system/product/overlay/Dialer__auto_generated_rro_product.apk
+/system/product/overlay/DisplayCutoutEmulationCorner
+/system/product/overlay/DisplayCutoutEmulationDouble
+/system/product/overlay/DisplayCutoutEmulationHole
+/system/product/overlay/DisplayCutoutEmulationTall
+/system/product/overlay/DisplayCutoutEmulationWaterfall
+/system/product/overlay/DisplayCutoutNoCutout
+/system/product/overlay/EmergencyInfo__auto_generated_rro_product.apk
+/system/product/overlay/FontLato
+/system/product/overlay/FontNotoSerifSource
+/system/product/overlay/FontRubik
+/system/product/overlay/IconPackCircularAndroid
+/system/product/overlay/IconPackCircularLauncher
+/system/product/overlay/IconPackCircularSettings
+/system/product/overlay/IconPackCircularSystemUI
+/system/product/overlay/IconPackFilledAndroid
+/system/product/overlay/IconPackFilledLauncher
+/system/product/overlay/IconPackFilledSettings
+/system/product/overlay/IconPackFilledSystemUI
+/system/product/overlay/IconPackKaiAndroid
+/system/product/overlay/IconPackKaiLauncher
+/system/product/overlay/IconPackKaiSettings
+/system/product/overlay/IconPackKaiSystemUI
+/system/product/overlay/IconPackRoundedAndroid
+/system/product/overlay/IconPackRoundedLauncher
+/system/product/overlay/IconPackRoundedSettings
+/system/product/overlay/IconPackRoundedSystemUI
+/system/product/overlay/IconPackSamAndroid
+/system/product/overlay/IconPackSamLauncher
+/system/product/overlay/IconPackSamSettings
+/system/product/overlay/IconPackSamSystemUI
+/system/product/overlay/IconPackVictorAndroid
+/system/product/overlay/IconPackVictorLauncher
+/system/product/overlay/IconPackVictorSettings
+/system/product/overlay/IconPackVictorSystemUI
+/system/product/overlay/IconShapePebble
+/system/product/overlay/IconShapeRoundedRect
+/system/product/overlay/IconShapeSquare
+/system/product/overlay/IconShapeSquircle
+/system/product/overlay/IconShapeTaperedRect
+/system/product/overlay/IconShapeTeardrop
+/system/product/overlay/IconShapeVessel
+/system/product/overlay/ImsServiceEntitlement__auto_generated_rro_product.apk
+/system/product/overlay/LineageBlackTheme
+/system/product/overlay/LineageNavigationBarNoHint
+/system/product/overlay/NavigationBarMode2Button
+/system/product/overlay/NavigationBarModeGestural
+/system/product/overlay/NavigationBarModeGesturalExtraWideBack
+/system/product/overlay/NavigationBarModeGesturalNarrowBack
+/system/product/overlay/NavigationBarModeGesturalWideBack
+/system/product/overlay/treble-overlay-telephony-caf-ims.apk
+/system/product/overlay/treble-overlay-telephony-floss-ims.apk
+/system/product/overlay/treble-overlay-telephony-hw-ims.apk
+/system/product/overlay/treble-overlay-telephony-mtk-ims.apk
+/system/product/overlay/treble-overlay-telephony-slsi-ims.apk
+/system/product/overlay/treble-overlay-telephony-sprd-ims.apk
+/system/product/priv-app/Contacts
+/system/product/priv-app/Dialer
+/system/product/priv-app/ImsServiceEntitlement
+/system/product/priv-app/OneTimeInitializer
+/system/system_ext/priv-app/AudioFX
+/system/system_ext/priv-app/EmergencyInfo
+/system/system_ext/priv-app/QuickAccessWallet
+/system/system_ext/priv-app/ThemePicker
+#
+# OPPO/OnePlus fingerprint compatibility services (Walnut has no fingerprint
+# sensor).
+/system/etc/init/android.hardware.biometrics.fingerprint@2.1-service.oppo.rc
+/system/etc/init/android.hardware.biometrics.fingerprint@2.1-service.oplus.rc
+#
+# LineageOS Profiles: its service blocked the system_server main thread
+# ~0.9 s at boot. walnut-on-boot.sh hides the settings page that needs it.
+/system/product/etc/permissions/org.lineageos.profiles.xml

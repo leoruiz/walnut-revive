@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown by Frame Home from the start of Home until Fotoo covers it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:type="linear"
+                android:startColor="#FF141A33" android:centerColor="#FF2A1C3D"
+                android:endColor="#FF4A2633"/>
+        </shape>
+    </item>
+    <item android:gravity="top|start" android:left="-120dp" android:top="-140dp"
+        android:width="420dp" android:height="420dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="210dp"
+                android:startColor="#40F2A65A" android:endColor="#00F2A65A"/>
+        </shape>
+    </item>
+    <item android:gravity="bottom|end" android:right="-160dp" android:bottom="-180dp"
+        android:width="560dp" android:height="560dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="280dp"
+                android:startColor="#38E0607E" android:endColor="#00E0607E"/>
+        </shape>
+    </item>
+    <item android:gravity="center" android:left="260dp" android:bottom="120dp"
+        android:width="220dp" android:height="220dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="110dp"
+                android:startColor="#2E7FB7E6" android:endColor="#007FB7E6"/>
+        </shape>
+    </item>
+    <item android:gravity="center" android:right="300dp" android:top="160dp"
+        android:width="160dp" android:height="160dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="80dp"
+                android:startColor="#30F6D38A" android:endColor="#00F6D38A"/>
+        </shape>
+    </item>
+</layer-list>

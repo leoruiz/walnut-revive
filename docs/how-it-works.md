@@ -1,0 +1,224 @@
+# How it works
+
+Frame OS is the public LineageOS 20 GSI (Android 13,
+`lineage-20.0-20251021-UNOFFICIAL-arm64_bvN`) with the changes below. Lenovo's
+kernel, boot image and vendor partition stay as they shipped. Only the
+`system` partition is replaced, plus, optionally, the SELinux addition to
+vendor.
+
+`image/build-system.py` applies every change in one pass. It checks the
+GSI's exact text before each edit and fails if anything upstream differs.
+Afterwards it verifies each written file's mode, owner and SELinux label.
+
+## Hardware in brief
+
+- MediaTek MT8167: four Cortex-A35 cores at 1.5 GHz, 2 GB RAM, 16 GB eMMC.
+- Stock Android 10 vendor, January 2022 kernel. It's a Treble device with
+  dynamic partitions inside `super`.
+- Touch keys (+, −, Star) and hand-gesture sensor on one I²C chip
+  (`as9061d`), which also drives the key backlight. Wi-Fi and Bluetooth come
+  from MediaTek.
+- No battery, camera, cellular radio or touchscreen.
+
+## Boot time
+
+Times are a normal reboot to the photo app's main screen, measured in kernel
+uptime. The bootloader adds about 12 s before that. Each row is the image
+after adding that change, measured on the reference frame.
+
+| Change | Photo app shown |
+|---|---|
+| Plain GSI with Google Play and radio trim | 60.7 s |
+| Precompiled SELinux policy, no boot animation | 49.9 s |
+| Walnut `rw-system.sh` | 46.1 s |
+| Init trim | 45.1 s |
+| Package trim, LineageOS notices off | 42–43 s |
+| Audio trigger trim | 42–43 s |
+| Overlay trim | 40–41 s |
+| 64-bit-only framework | 37–38 s |
+| LineageOS Profiles removed | 37–39 s |
+| Frame Home built in | 36–36.5 s |
+| Current image (`build-system.py`) | 35.3–36.6 s |
+
+Without the optional precompiled policy, add about 7 s.
+
+Stock Lenovo software took about 30 s, on a lighter Android 10 build.
+
+## The changes
+
+### SELinux compiled ahead of time (optional vendor step)
+
+On a GSI, first-stage init compiles the system and vendor SELinux policy at
+every boot. That takes about 7 s on this CPU. Android skips the compile when
+the vendor partition has `precompiled_sepolicy` and that file's recorded
+system and system_ext policy hashes match the running system. Our system
+policy differs from the vendor's original, so the policy is compiled once on
+the frame and added to its vendor image. That image is then re-signed and a
+new `vbmeta_vendor` is written.
+
+If a future image changes the system policy, the hashes don't match and init
+compiles at boot as before. The frame is never stuck with a stale policy;
+it only loses the 7 s.
+
+`build-vendor.sh` changes exactly two files in the vendor image (the policy
+and its two hash files) and checks the whole tree against the backup. It
+keeps the original AVB salt and properties. Tested on the reference frame,
+it reproduced the flashed vendor images byte for byte.
+
+### No boot animation
+
+`debug.sf.nobootanimation=1`. Once init got faster, the boot animation was
+still running when the photo app started, holding about 1.3 GB of the 2 GB
+RAM. The screen shows Frame Home's pattern instead.
+
+### `rw-system.sh` for this device
+
+phh's generic `rw-system.sh` spent about 6 s at early boot. It probes for
+about 200 other devices with `getprop | grep` pipelines. A traced run on
+Walnut showed which of its effects actually applied. `image/walnut/rw-system.sh`
+does only those, in the same order, and nothing else. The `post-fs-data`
+stage went from 10.2 to 6.1 s.
+
+### Init trim
+
+- phh's `vndk.rc` restarts SurfaceFlinger when `ro.sf.lcd_density` is set.
+  The vendor always sets it, so this fired at every boot. SurfaceFlinger's
+  restart also restarted zygote, netd, audio, camera and wificond.
+- phh's `watchdogd-gsi` raced the vendor's own watchdog daemon.
+- Two triggers re-ran at every boot. The Bluetooth-audio one restarted
+  audioserver and the audio HALs. The Xiaomi double-tap one ran a blocking
+  command for a device node Walnut lacks. `rw-system.sh` sets the audio
+  result directly instead, before audio starts. TrebleApp's Bluetooth audio
+  toggles no longer have an effect.
+- BoringSSL's power-on self tests are removed (32- and 64-bit, at early init
+  and again after APEX activation). dm-verity still covers the libraries.
+
+### Package and overlay trim
+
+When the user unlocks, Android prepares app data for every installed
+package, and a fallback screen stays up meanwhile. `remove.list` deletes 101
+unused paths:
+
+- Apps: camera, calendar, clock, music, calculator, recorder, wallpapers.
+- Phone, contacts, messaging, browser, gallery, print, NFC and SIM apps.
+- Theme, icon, font, display-cutout and navigation-bar variants.
+- Radio helpers.
+- OPPO/OnePlus fingerprint services.
+- LineageOS Profiles.
+
+Packages went from 200 to 114, and unlock preparation from 3.1 to 1.5 s.
+
+phh ships 457 per-device overlay APKs. On Walnut, 26 apply; the others name
+another phone's properties and are never installed. Even so, zygote and
+system_server opened all 457 at every boot: 641 ms in zygote alone, found
+with a Perfetto boot trace. `overlay-trim.list` removes 431 of them, and the
+builder asserts the 26 in `overlay-keep.list` remain. The enabled overlays
+are identical before and after.
+
+`frame-no-telephony.xml` declares that the frame has no telephony. Apps and
+Play then don't expect a phone.
+
+### 64-bit-only framework
+
+The second, 32-bit zygote spent 3.6 s preloading during startup. It served
+only WebView, which also ships 64-bit code. The builder deletes
+`zygote_secondary`, and `rw-system.sh` sets the ABI lists to `arm64-v8a`
+only.
+
+Android re-derives each app's ABI only on an upgrade boot. This build detects
+upgrades by `ro.build.version.incremental`, so the builder appends
+`.walnut64` to it. Without that, WebView stays 32-bit and its renderer
+cannot start. Consequence: **apps with only 32-bit native code can't run**.
+
+### LineageOS Profiles removed
+
+Its service blocked system_server's main thread about 0.9 s while querying
+Wi-Fi. `walnut-on-boot.sh` hides the Profiles settings page, which would
+crash without the service.
+
+### Frame Home and the Frame Controller
+
+The controller is built into `/system/product/app/FrameController`,
+platform-signed. Its Home screen is *direct-boot aware*: it can run before
+the user unlock. Android's "finishing boot" fallback screen therefore never
+runs; that saved about 2 s of CPU. Frame Home shows a pattern, then opens the
+photo app as soon as the unlock completes.
+
+A direct-boot-aware Home changes which Home candidates exist before unlock,
+so Android drops any saved "always use" choice. `walnut-on-boot.sh` disables
+the stock launcher so Frame Home is the only Home. Recover it with
+`adb shell pm enable com.android.launcher3`.
+
+See [controller.md](controller.md) for its features.
+
+### Google Play built in
+
+The image includes LiteGapps' Android 13 ARM64 "lite" payload, unpacked into
+`/system/product` and `/system/system_ext`: Play Store, Play services and
+Services Framework. It needs no Magisk, no root and no recovery. The builder
+also grants Play services its Bluetooth permissions in advance; the frame
+can't answer a runtime prompt.
+
+### LineageOS notices off
+
+At every boot, LineageOS posts "Discover Trust" until it is opened. After
+that, it warns that the build uses public test keys. `walnut-on-boot.sh`
+sets the two LineageOS settings that silence both, 60 s after boot. They
+live in `/data`, so after a data reset the first boot still shows the
+prompt once. SELinux and verity stay enforcing; only the notices go.
+
+### Key lights
+
+`frame-led` is a small static helper. It runs as its own SELinux domain
+(`frame_led.cil`, added to the system policy) with just enough access to
+send the key-backlight command to `/dev/as9061d`. The controller
+asks it over a socket to light the keys after a press or swipe.
+
+### Auto-rotate on by default
+
+The `FrameDefaults` overlay turns on accelerometer rotation for a fresh data
+partition, so the picture follows the frame's orientation.
+
+### USB debugging always on
+
+The GSI sets `ro.adb.secure=0` and the image keeps
+`persist.sys.usb.config=adb`. USB debugging survives a data reset and never
+asks for authorization: the frame can't answer the prompt, and losing it
+would remove the recovery path. **Anyone with physical USB access has
+control of the frame.** Rooted debugging stays off unless you turn it on.
+
+## Gotchas found along the way
+
+- **Package cache and clock resets.** On `eng.` builds, the package manager
+  wipes `/data/system/package_cache` when the cache folder is older than
+  `/system/framework`. The reference frame's clock reset on the first boot
+  after a flash. After a reset, Android's clock starts at the newest of the
+  build date and `/system`'s timestamp. The GSI dates `/system/framework`
+  46 minutes after `/system`, so a cache written right after a clock reset
+  looked "old" and was wiped on the next boot (+2.5 s). The builder sets
+  `/system/framework`'s timestamp equal to `/system`'s.
+- **Replacing a system APK.** The package cache reuses a parsed app while
+  the app's *directory* is older than the cache entry, even if the APK
+  changed. The builder stamps the build time on every directory and file it
+  adds.
+- **Never run `pm uninstall-system-updates app.ruiz.framecontroller`.** It
+  wipes the controller's data, which holds LAN pairing and the schedule.
+  Android also disables its key service. Install controller updates with
+  `adb install -r`.
+- **Rolling back to an image without `.walnut64`** is another upgrade boot,
+  and WebView goes back to 32-bit.
+- **System verity stays on** even though `vbmeta_system` was flashed with
+  `--disable-verity`. The vendor's fstab verifies `system` against the
+  image's own signed footer (`avb_keys`), which is why the image is signed.
+  An unlocked frame accepts any key.
+
+## Tried and rejected
+
+- AOT compilation of System UI and the controller: no measurable gain.
+- `config_checkWallpaperAtBoot=false`: didn't move boot completion. System
+  UI's own startup, CPU-bound at about 4 s, is the limit.
+- Key Mapper and Magisk: replaced by the built-in controller and LiteGapps.
+  Neither is needed.
+
+Remaining known costs: zygote class preload (about 4 s), System UI startup
+(about 4 s) and the vendor's Bluetooth driver load (0.9 s).

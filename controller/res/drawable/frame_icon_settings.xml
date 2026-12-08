@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frame Home "Frame settings": three sliders. Original artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp" android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="@color/frame_icon">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M3,6.25h18v1.5h-18zM3,11.25h18v1.5h-18zM3,16.25h18v1.5h-18z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M8,7m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M16,12m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,17m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+</vector>

@@ -1,0 +1,15 @@
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -166,7 +166,10 @@
+ 	}
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(config.FileListDir(), "Android.bp.list"))
+-	invocationEnv := make(map[string]string)
++	invocationEnv := map[string]string{
++		"GOGC":       "30",
++		"GOMAXPROCS": "6",
++	}
+ 	debugMode := os.Getenv("SOONG_DELVE") != ""
+ 
+ 	if debugMode {

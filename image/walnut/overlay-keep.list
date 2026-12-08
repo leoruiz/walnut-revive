@@ -1,0 +1,27 @@
+# Overlays that apply on Walnut; the overlay trim must keep them.
+/system/product/overlay/DocumentsUIOverlay.apk
+/system/product/overlay/FrameDefaults.apk
+/system/product/overlay/LatinIME__auto_generated_rro_product.apk
+/system/product/overlay/LineageParts__auto_generated_rro_product.apk
+/system/product/overlay/LineageSettingsProvider__auto_generated_rro_product.apk
+/system/product/overlay/LineageSetupWizard__auto_generated_rro_product.apk
+/system/product/overlay/ManagedProvisioning__auto_generated_rro_product.apk
+/system/product/overlay/NavigationBarMode3Button/NavigationBarMode3ButtonOverlay.apk
+/system/product/overlay/NetworkStackOverlay.apk
+/system/product/overlay/SettingsProvider__auto_generated_rro_product.apk
+/system/product/overlay/Settings__auto_generated_rro_product.apk
+/system/product/overlay/SimpleDeviceConfig__auto_generated_rro_product.apk
+/system/product/overlay/StorageManager__auto_generated_rro_product.apk
+/system/product/overlay/SystemUI__auto_generated_rro_product.apk
+/system/product/overlay/TrebuchetOverlay.apk
+/system/product/overlay/TrebuchetQuickStep__auto_generated_rro_product.apk
+/system/product/overlay/framework-res__auto_generated_rro_product.apk
+/system/product/overlay/org.lineageos.platform-res__auto_generated_rro_product.apk
+/system/product/overlay/treble-overlay-NavBar.apk
+/system/product/overlay/treble-overlay-NightMode.apk
+/system/product/overlay/treble-overlay-SystemUI-FalseLocks.apk
+/system/product/overlay/treble-overlay-Telephony-LTE.apk
+/system/product/overlay/treble-overlay-highpriomisc.apk
+/system/product/overlay/treble-overlay-misc-aod-systemui.apk
+/system/product/overlay/treble-overlay-tethering.apk
+/system/product/overlay/treble-overlay-wifi.apk

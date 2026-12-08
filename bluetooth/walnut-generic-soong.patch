@@ -1,0 +1,7 @@
+diff --git a/target/board/generic_arm64/BoardConfig.mk b/target/board/generic_arm64/BoardConfig.mk
+--- a/target/board/generic_arm64/BoardConfig.mk
++++ b/target/board/generic_arm64/BoardConfig.mk
+@@ -57,1 +57,3 @@
+ BOARD_SEPOLICY_DIRS += build/make/target/board/generic_arm64/sepolicy
++
++include vendor/lineage/config/BoardConfigSoong.mk

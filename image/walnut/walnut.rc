@@ -1,0 +1,6 @@
+service walnut_on_boot /system/bin/walnut-on-boot.sh
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start walnut_on_boot

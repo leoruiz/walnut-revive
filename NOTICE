@@ -1,0 +1,33 @@
+walnut-revive
+Copyright 2026 Leo Ruiz
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+This repository contains build scripts, patches and documentation only. It
+does not contain or redistribute any of the following; you download them
+yourself from their publishers, and they remain under their own licenses:
+
+- LineageOS 20 GSI by AndyCGYan, built from LineageOS and TrebleDroid (phh)
+  sources.
+- LiteGapps and the Google apps it packages (Google Play Store, Google Play
+  services, Google Services Framework).
+- Android SDK build-tools, platform and avbtool (The Android Open Source
+  Project; Android Software Development Kit License Agreement and Apache 2.0).
+- The AOSP platform test key (The Android Open Source Project).
+- Bouncy Castle 1.65 (The Legion of the Bouncy Castle Inc., MIT-style
+  Bouncy Castle License). The Frame Controller APK you build includes parts
+  of it, and the LAN client jar uses it.
+- Lenovo firmware, including vbmeta_system.img from Lenovo's recovery
+  package, and any photo app.
+
+bluetooth/*.patch modify Android source licensed under the Apache License 2.0.
+image/walnut/rw-system.sh replaces phhusson's rw-system.sh
+(TrebleDroid/device_phh_treble, which has no license file). It is a new,
+short list of the property and mount settings that the original script
+applied on this device, recorded from a trace; it does not copy the
+original's logic. build-system.py edits phh's init files inside the image
+you build; it does not redistribute them.
+
+Lenovo and Smart Frame are trademarks of Lenovo. Google, Android and Google
+Play are trademarks of Google LLC. This project is not affiliated with or
+endorsed by Lenovo, Google, LineageOS, TrebleDroid, LiteGapps or Fotoo.

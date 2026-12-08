@@ -1,0 +1,5 @@
+<permissions>
+    <unavailable-feature name="android.hardware.telephony"/>
+    <unavailable-feature name="android.hardware.telephony.cdma"/>
+    <unavailable-feature name="android.hardware.telephony.gsm"/>
+</permissions>

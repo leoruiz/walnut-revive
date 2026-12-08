@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.ruiz.frame.defaults" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="33"/>
+    <application android:hasCode="false"/>
+    <overlay android:targetPackage="com.android.providers.settings"
+        android:isStatic="true" android:priority="10"/>
+</manifest>

@@ -1,0 +1,32 @@
+diff --git a/system/gd/hci/hci_layer.cc b/system/gd/hci/hci_layer.cc
+--- a/system/gd/hci/hci_layer.cc
++++ b/system/gd/hci/hci_layer.cc
+@@ -23,6 +23,7 @@
+ #include "os/alarm.h"
+ #include "os/metrics.h"
+ #include "os/queue.h"
++#include "os/system_properties.h"
+ #include "packet/packet_builder.h"
+ #include "storage/storage_module.h"
+ 
+@@ -329,6 +330,20 @@
+   }
+ 
+   void on_hci_event(EventView event) {
+     ASSERT(event.IsValid());
++    if (event.GetEventCode() == EventCode::COMMAND_COMPLETE &&
++        waiting_command_ != OpCode::INQUIRY_CANCEL) {
++      auto complete = CommandCompleteView::Create(event);
++      if (complete.IsValid() && complete.GetCommandOpCode() == OpCode::INQUIRY_CANCEL) {
++        auto cancel = InquiryCancelCompleteView::Create(complete);
++        // Walnut can report a successful cancel after inquiry ends on its own.
++        if (cancel.IsValid() && cancel.GetStatus() == ErrorCode::SUCCESS &&
++            os::GetSystemProperty("ro.product.vendor.device").value_or("") == "Walnut" &&
++            os::GetSystemProperty("ro.product.vendor.model").value_or("") == "Lenovo CD-3L501F") {
++          LOG_WARN("Ignoring unsolicited INQUIRY_CANCEL completion on Lenovo Walnut");
++          return;
++        }
++      }
++    }
+     if (command_queue_.empty()) {
+       auto event_code = event.GetEventCode();
