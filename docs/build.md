@@ -33,6 +33,7 @@ shown.
 |---|---|---|
 | LineageOS 20 GSI `lineage-20.0-20251021-UNOFFICIAL-arm64_bvN.img.gz` | [andyyan-gsi on SourceForge](https://sourceforge.net/projects/andyyan-gsi/files/lineage-20-td/) | after `gunzip`: `ed05812760984af2a36514ceb487fde58705de636a2f849a6722e59d5016baf4` (2,242,465,792 bytes) |
 | LiteGapps `LiteGapps-arm64-13.0-20261204-official.zip` | [litegapps on SourceForge](https://sourceforge.net/projects/litegapps/files/litegapps/arm64/33/lite/2026-12-04/) | `dfa6199e4c0d68fcc22362c234575bb158b92e0f57e0eddafbaa9378375b3a62` |
+| MindTheGapps `MindTheGapps-13.0.0-arm64-20231025_200931.zip` (only its Play Store) | [MindTheGapps 13.0.0-arm64 releases](https://github.com/MindTheGapps/13.0.0-arm64/releases) | `3ff2edaa75406eb4214402fca6906d4b413ab50afdb1af033d9e396992338d0b`; extracted `Phonesky.apk`: `a2eba7f37baf3d50fd373c8436cd99acd7589835c9d2b0c9ec4c3dca830d337b` |
 | Android build-tools 36 (Linux) | `https://dl.google.com/android/repository/build-tools_r36_linux.zip` | `5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b` |
 | Android 13 SDK platform (ext5) | `https://dl.google.com/android/repository/platform-33-ext5_r01.zip` | `3d6189a18d0cebd4e518b8728de0e6b940d95c96b57316769dd56ee2d1708d10` |
 | Bouncy Castle 1.65 (LAN pairing) | `https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/1.65/bcprov-jdk15on-1.65.jar` | `e78f96eb59066c94c94fb2d6b5eb80f52feac6f5f9776898634f8addec6e2137` |
@@ -43,6 +44,7 @@ shown.
 mkdir -p ~/walnut && cd ~/walnut
 gunzip -k lineage-20.0-20251021-UNOFFICIAL-arm64_bvN.img.gz
 unzip -q build-tools_r36_linux.zip     # creates android-16/ (build-tools 36.0.0)
+unzip -j MindTheGapps-13.0.0-arm64-20231025_200931.zip system/product/priv-app/Phonesky/Phonesky.apk
 unzip -q platform-33-ext5_r01.zip      # creates android-33-ext5/
 
 aosp=https://android.googlesource.com/platform
@@ -104,6 +106,7 @@ export AVBTOOL=~/walnut/avbtool.py      # plus the four exports above
 python3 image/build-system.py \
     ~/walnut/lineage-20.0-20251021-UNOFFICIAL-arm64_bvN.img \
     ~/walnut/LiteGapps-arm64-13.0-20261204-official.zip \
+    ~/walnut/Phonesky.apk \
     controller/out/frame-controller-system.apk \
     ~/walnut/vendor-backup.img \
     ~/walnut/frame-avb.pem \

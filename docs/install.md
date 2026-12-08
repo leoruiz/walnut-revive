@@ -60,19 +60,37 @@ fastboot -s $S getvar product            # must be Walnut
 fastboot -s $S flashing unlock
 ```
 
-The screen may stay blank in this mode. That's normal.
+The screen stays blank in this mode. That's normal.
 
-On the tested frame `flashing unlock` hung instead of returning. **Don't
-repeat it.** Wait a minute, end the command and unplug the power, then power
-the frame on. An unlocked frame shows an unlocked-bootloader warning at every
-boot, then fresh setup. The unlock wiped the frame, so repeat step 1 to turn
-USB debugging back on. **OEM unlocking** is not needed again.
+`flashing unlock` then waits for a confirmation it never shows. **Press the
+Star key on the frame once** while the command is waiting; it returns `OKAY`.
+The + key does nothing, it doesn't confirm by itself, and unplugging the
+power while it waits leaves the frame locked. Don't press Minus and Star
+together: that is Lenovo's reset combination.
+
+```bash
+fastboot -s $S getvar unlocked           # must be yes
+```
+
+The unlock wipes the frame on its next boot. You can stay in the bootloader
+and go straight on to step 3; you'll turn USB debugging on in LineageOS
+instead of in stock Android. An unlocked frame shows an unlocked-bootloader
+warning at every boot. **OEM unlocking** is not needed again.
 
 ## 3. Install the plain LineageOS GSI
 
 This first run exists only to back up the frame's own partitions in step 4.
 A stock frame can't be read without root. Use the GSI you downloaded for
 [build.md](build.md).
+
+**Converting another frame on the same stock build?** Two frames on
+`USR_S1.1.4_20220127_16G_ROW` had byte-identical `boot`, `recovery`,
+`vbmeta`, `vbmeta_vendor` and `vendor` partitions. If step 1 printed the
+same build as a frame you already backed up, you can skip the plain GSI.
+Flash `vbmeta_system` as below, then your existing Frame OS image instead of
+the GSI. Do step 4 on Frame OS before step 7, and compare the hashes with
+the other frame's backups. If `vendor` differs, rebuild with this frame's
+copy.
 
 Write `vbmeta_system` from the **bootloader**:
 
@@ -103,8 +121,9 @@ another USB port.
 
 ## 4. Back up the frame's own partitions
 
-LineageOS starts without setup. Connect with `scrcpy -s $S` to see and click
-the screen. USB debugging is already on.
+LineageOS starts its setup wizard. Connect with `scrcpy -s $S` to see and
+click the screen; skip Wi-Fi and the other optional steps. USB debugging is
+already on and needs no confirmation on the frame.
 
 **Check shared storage.** On the tested frame, the first GSI boot couldn't
 mount shared storage:
@@ -183,6 +202,14 @@ Then two dim icons appear in the bottom-right corner: **Open photos** and
    - **LAN control:** see [controller.md](controller.md#lan-remote).
 4. **Rotation:** with **Auto-rotate** on, the picture follows the frame when
    you turn it.
+
+If a swipe lock screen appears, turn it off with
+`adb -s $S shell locksettings set-disabled true`. The screen sleeps after a
+minute; wake it with `Cmd`/`Ctrl`+`P` in scrcpy. Within minutes of sign-in,
+Play services updates itself, and the frame needs about 4 minutes to compile
+the update. Until then, apps that use Google services won't open, and
+restoring a purchase hangs. Wait for it to finish rather than reinstalling
+anything.
 
 When you're done, turn **Rooted debugging** off (unless you continue with
 step 7). Don't run `pm uninstall-system-updates app.ruiz.framecontroller`: it

@@ -159,6 +159,13 @@ Services Framework. It needs no Magisk, no root and no recovery. The builder
 also grants Play services its Bluetooth permissions in advance; the frame
 can't answer a runtime prompt.
 
+The Play Store comes from MindTheGapps instead: the same release and Google
+signature, but LiteGapps' copy contains only 32-bit native code. The image
+has no 32-bit app runtime ([64-bit-only framework](#64-bit-only-framework)),
+so Android refuses that copy on a fresh install and the Play Store is simply
+missing. A frame that already had a newer Play Store update in `/data` hides
+the problem. The builder rejects any app whose only native code is 32-bit.
+
 ### LineageOS notices off
 
 At every boot, LineageOS posts "Discover Trust" until it is opened. After

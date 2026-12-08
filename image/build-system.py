@@ -26,6 +26,9 @@ WALNUT = HERE / "walnut"
 
 GSI_SHA256 = "ed05812760984af2a36514ceb487fde58705de636a2f849a6722e59d5016baf4"
 LITEGAPPS_SHA256 = "dfa6199e4c0d68fcc22362c234575bb158b92e0f57e0eddafbaa9378375b3a62"
+# MindTheGapps 13.0.0-arm64-20231025_200931: same Play Store release and signer as
+# LiteGapps' copy, but with 64-bit native code. LiteGapps ships only 32-bit code.
+PLAY_STORE_SHA256 = "a2eba7f37baf3d50fd373c8436cd99acd7589835c9d2b0c9ec4c3dca830d337b"
 BLUETOOTH_JNI_SHA256 = "3aa668cc6af0b5da2f9ef977ff5dc53f61918cfa7155def0b85d96a2efdcfd3e"
 STOCK_BLUETOOTH_JNI_SHA256 = "5a4eecd74d8aae691fa127cce46da2b0aec4e1f56ad2e0657bebee06d48f6e66"
 # AOSP test platform certificate; the GSI's system apps are signed with it.
@@ -302,6 +305,9 @@ def apk_check(tools, apk, package, platform):
     run(tools / "apksigner", "verify", "--min-sdk-version", "33", apk, capture_output=True)
     badging = output(tools / "aapt2", "dump", "badging", apk)
     require(f"package: name='{package}' " in badging, f"{apk} is not {package}")
+    # The image has no 32-bit zygote; Android rejects apps whose only native code is 32-bit.
+    native = re.search(r"^native-code: (.*)$", badging, re.MULTILINE)
+    require(not native or "'arm64-v8a'" in native.group(1), f"{apk} has no 64-bit native code")
     if platform:
         certs = output(tools / "apksigner", "verify", "--print-certs", apk)
         require(f"Signer #1 certificate SHA-256 digest: {PLATFORM_CERT_SHA256}" in certs.splitlines(),
@@ -371,6 +377,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("gsi", type=Path, help="lineage-20.0-20251021-UNOFFICIAL-arm64_bvN.img (unpacked)")
     parser.add_argument("litegapps", type=Path, help="LiteGapps-arm64-13.0-20261204-official.zip")
+    parser.add_argument("play_store", type=Path, help="Phonesky.apk from MindTheGapps-13.0.0-arm64-20231025_200931.zip")
     parser.add_argument("controller", type=Path, help="platform-signed Frame Controller APK (controller/build.sh)")
     parser.add_argument("vendor", type=Path, help="raw image of this frame's vendor partition")
     parser.add_argument("avb_key", type=Path, help="your AVB RSA-2048 private key (PEM, mode 600)")
@@ -392,6 +399,7 @@ def main():
     require(not args.output.exists(), f"{args.output} already exists")
     require(sha256(args.gsi) == GSI_SHA256, "the GSI is not the pinned LineageOS 20 build")
     require(sha256(args.litegapps) == LITEGAPPS_SHA256, "LiteGapps is not the pinned release")
+    require(sha256(args.play_store) == PLAY_STORE_SHA256, "the Play Store APK is not the pinned MindTheGapps copy")
     if args.bluetooth_jni:
         require(sha256(args.bluetooth_jni) == BLUETOOTH_JNI_SHA256, "unexpected Bluetooth JNI build")
     apk_check(args.build_tools, args.controller, CONTROLLER_PACKAGE, platform=True)
@@ -411,6 +419,7 @@ def main():
 
         print("Adding Google Play, Frame Controller and Walnut files")
         payload, files, dirs = extract_litegapps(args.litegapps, work)
+        shutil.copyfile(args.play_store, payload / "system/product/priv-app/Phonesky/Phonesky.apk")
         apks = [f for f in files if f.endswith(".apk")]
         for package, path in (("com.android.vending", "/system/product/priv-app/Phonesky/Phonesky.apk"),
                               ("com.google.android.gms", "/system/product/priv-app/GmsCore/GmsCore.apk"),
