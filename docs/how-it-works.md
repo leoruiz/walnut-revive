@@ -15,14 +15,25 @@ Afterwards it verifies each written file's mode, owner and SELinux label.
 - MediaTek MT8167: four Cortex-A35 cores at 1.5 GHz, 2 GB RAM, 16 GB eMMC.
 - Stock Android 10 vendor, January 2022 kernel. It's a Treble device with
   dynamic partitions inside `super`.
-- Touch keys (+, −, Star) and hand-gesture sensor on one I²C chip
-  (`as9061d`), which also drives the key backlight. Wi-Fi and Bluetooth come
-  from MediaTek.
+- Touch keys (+, −, Star) and their backlight on an `as9061d` chip at I²C
+  `1-0011`. The hand-gesture sensor is a separate Broadcom APDS-9500 at
+  `0-0073`; it can also act as a short-range proximity sensor, but only one
+  mode at a time, and Lenovo's stock service switched modes through
+  `/dev/apds_ps_dev`. Frame OS leaves it in gesture mode. Wi-Fi and
+  Bluetooth come from MediaTek.
 - Ambient light sensor: a ROHM BH1749 RGB sensor at I²C `0-0038`, exposed to
   Android as a standard light sensor (lux only). It works with the stock
   kernel: a lamp moved it from about 1 to 22,700 lux. Android's automatic
-  brightness doesn't use it (the display manager reports no light sensor
-  assigned), but an app can read it directly.
+  brightness doesn't use it yet (the display manager reports no light sensor
+  assigned), but an app can read it directly. Lenovo's own lux-to-brightness
+  curve is in stock `framework-res.apk`.
+- Accelerometer (Kionix KXTJ2): Android's auto-rotate works as is.
+- Two 2 W speakers behind a TI TAS5782M amplifier: they work as is.
+- Microphone: a TI TLV320AIC3101 codec and a Realtek RT5680 voice chip. It
+  stays silent until the RT5680 is initialised by writing `r` to
+  `/sys/devices/platform/soc/1100b000.i2c/i2c-2/2-002d/codec_reset_init` as
+  root, which stock did at every boot. Frame OS doesn't, so the microphone
+  is off.
 - No battery, camera, cellular radio or touchscreen.
 
 ## Boot time
