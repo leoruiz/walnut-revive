@@ -36,8 +36,42 @@ Afterwards it verifies each written file's mode, owner and SELinux label.
   stays silent until the RT5680 is initialised by writing `r` to
   `/sys/devices/platform/soc/1100b000.i2c/i2c-2/2-002d/codec_reset_init` as
   root, which stock did at every boot. Frame OS doesn't, so the microphone
-  is off.
+  is off; see [Turning the microphone on](#turning-the-microphone-on).
 - No battery, camera, cellular radio or touchscreen.
+
+## Turning the microphone on
+
+Frame OS leaves the microphone off because nothing on the frame uses it. The
+hardware works once the RT5680 is initialised, and that has to happen after
+every boot.
+
+To try it on a running frame, with **Rooted debugging** on in Developer
+options:
+
+```sh
+adb root
+adb shell 'printf r > /sys/devices/platform/soc/1100b000.i2c/i2c-2/2-002d/codec_reset_init'
+adb shell cat /sys/devices/platform/soc/1100b000.i2c/i2c-2/2-002d/is_dsp_mode   # Y
+adb unroot
+```
+
+The kernel logs `rt5680_codec_reset_init_store ... reset and init rt5680`.
+On the reference frame, claps and speech then registered on both the `MIC` and
+`VOICE_RECOGNITION` sources. It lasts until the next reboot. The ordinary
+`shell` user can't write the file: SELinux denies it (`sys_mic_file`).
+
+To turn it on permanently, add this line to the end of
+`image/walnut/walnut-on-boot.sh` and rebuild the image:
+
+```sh
+printf r > /sys/devices/platform/soc/1100b000.i2c/i2c-2/2-002d/codec_reset_init
+```
+
+That script runs as root after boot under the same permissive label as the
+other Frame OS fixes. The line was tested over root ADB, not yet from the
+script, so check `is_dsp_mode` after the first boot. Apps still need the
+normal microphone permission. Stock Lenovo firmware played
+`system/media/mictest-48k-2ch.wav` before this write; it isn't needed.
 
 ## Boot time
 
