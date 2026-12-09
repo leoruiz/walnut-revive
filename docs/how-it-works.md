@@ -18,6 +18,11 @@ Afterwards it verifies each written file's mode, owner and SELinux label.
 - Touch keys (+, −, Star) and hand-gesture sensor on one I²C chip
   (`as9061d`), which also drives the key backlight. Wi-Fi and Bluetooth come
   from MediaTek.
+- Ambient light sensor: a ROHM BH1749 RGB sensor at I²C `0-0038`, exposed to
+  Android as a standard light sensor (lux only). It works with the stock
+  kernel: a lamp moved it from about 1 to 22,700 lux. Android's automatic
+  brightness doesn't use it (the display manager reports no light sensor
+  assigned), but an app can read it directly.
 - No battery, camera, cellular radio or touchscreen.
 
 ## Boot time
