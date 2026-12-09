@@ -56,6 +56,12 @@ accepted one within 1.2 s (`GestureFilter`); a repeated swipe the same way is
 never dropped. To reverse on purpose, wait a moment. Pulling the hand toward
 you after a swipe, instead of back across the sensor, avoids the echo.
 
+A small arrow in the bottom-right corner of the screen briefly shows each
+swipe the controller recognised, in the direction it was read (`GestureHint`).
+It always shows in control mode; elsewhere it shows for every recognised
+swipe, even one that does nothing on that screen, unless **Show swipe arrows
+outside control mode** is turned off. Dropped return motions show nothing.
+
 ### Control mode
 
 **Press Star twice** (within 0.5 s) to operate any screen without a mouse,
@@ -72,6 +78,11 @@ Dialogs such as Android's permission prompt open with nothing selected, and
 arrow keys can't reach their buttons. In control mode (and for LAN `key`),
 the first arrow on such a screen selects its first button instead of moving
 (`FocusRepair`).
+
+The controller injects a swipe's arrow only after its key handler has
+returned, as it does for LAN keys. In 0.6.3 it injected from inside the
+handler, and on frame 002 control-mode swipes then went no further than the
+first control or two of Frame settings; LAN keys on the same screen worked.
 
 Each can be turned off in Frame settings. The controller re-enables the
 service at every boot unless Key Mapper's service is on. Turning the service

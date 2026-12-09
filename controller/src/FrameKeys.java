@@ -22,6 +22,7 @@ public final class FrameKeys extends AccessibilityService {
     private static final String TAG = "FrameController";
     private static final long HOLD_TO_SLEEP_MS = 1000;
     private static final int CONTROL_LIGHT_SECONDS = 60;
+    static final String SWIPE_ARROWS = "swipe_arrows";
     private static final long CONTROL_LIGHT_REFRESH_MS = 30_000;
     private static volatile FrameKeys active;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -29,6 +30,7 @@ public final class FrameKeys extends AccessibilityService {
     private final ControlMode control = new ControlMode();
     private final ControlBorder border = new ControlBorder(this);
     private final GestureFilter gestures = new GestureFilter();
+    private final GestureHint hint = new GestureHint(this);
     private final Runnable controlIdle = () -> {
         control.leave();
         leftControl(true);
@@ -85,6 +87,7 @@ public final class FrameKeys extends AccessibilityService {
         handler.removeCallbacks(controlIdle);
         handler.removeCallbacks(controlLights);
         border.hide();
+        hint.hide();
         if (active == this) active = null;
         if (observingScreen) {
             unregisterReceiver(screen);
@@ -183,7 +186,8 @@ public final class FrameKeys extends AccessibilityService {
             if (control.active()) {
                 if (press) {
                     keepControl();
-                    inject(scan == 115 ? KeyEvent.KEYCODE_DPAD_CENTER : KeyEvent.KEYCODE_BACK);
+                    int key = scan == 115 ? KeyEvent.KEYCODE_DPAD_CENTER : KeyEvent.KEYCODE_BACK;
+                    handler.post(() -> inject(key));
                 }
                 return true;
             }
@@ -192,21 +196,27 @@ public final class FrameKeys extends AccessibilityService {
         if (!"gesture".equals(input.getName()) || scan < 249 || scan > 252) {
             return false;
         }
-        if (press && gestures.accept(scan, event.getEventTime())) {
-            Display display = display();
-            if (display != null && control.active()) {
-                keepControl();
+        Display display = display();
+        if (display == null || !press || !gestures.accept(scan, event.getEventTime())) return true;
+        FrameKeyMap.Arrow arrow = FrameKeyMap.arrow(scan, display.getRotation());
+        // Keys are injected after this handler returns, as LAN keys are; injected from
+        // inside it, control-mode arrows were accepted yet left focus stuck.
+        if (control.active()) {
+            keepControl();
+            lightKeys();
+            FrameAlarm.used(this);
+            hint.show(arrow);
+            handler.post(() -> remote(arrowKey(arrow)));
+            return true;
+        }
+        if (prefs.getBoolean(SWIPE_ARROWS, true)) hint.show(arrow);
+        if (photoAppActive()) {
+            int direction = FrameKeyMap.direction(scan, display.getRotation(),
+                    prefs.getBoolean("portrait", true), prefs.getBoolean("landscape", true));
+            if (direction != 0) {
                 lightKeys();
                 FrameAlarm.used(this);
-                remote(arrowKey(FrameKeyMap.arrow(scan, display.getRotation())));
-            } else if (display != null && photoAppActive()) {
-                int direction = FrameKeyMap.direction(scan, display.getRotation(),
-                        prefs.getBoolean("portrait", true), prefs.getBoolean("landscape", true));
-                if (direction != 0) {
-                    lightKeys();
-                    FrameAlarm.used(this);
-                    inject(direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);
-                }
+                handler.post(() -> inject(direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT));
             }
         }
         return true;

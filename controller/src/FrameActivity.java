@@ -52,6 +52,7 @@ public final class FrameActivity extends Activity {
             addKeyToggle(layout, "Volume buttons", "volume");
             addKeyToggle(layout, "Portrait gestures", "portrait");
             addKeyToggle(layout, "Landscape gestures", "landscape");
+            addKeyToggle(layout, "Show swipe arrows outside control mode", FrameKeys.SWIPE_ARROWS);
             android.content.SharedPreferences prefs = FrameKeys.preferences(this);
             CheckBox lights = new CheckBox(this);
             lights.setText("Light buttons after a press or swipe");
