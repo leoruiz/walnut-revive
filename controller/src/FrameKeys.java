@@ -24,6 +24,8 @@ public final class FrameKeys extends AccessibilityService {
     private static final int CONTROL_LIGHT_SECONDS = 60;
     static final String SWIPE_ARROWS = "swipe_arrows";
     private static final long CONTROL_LIGHT_REFRESH_MS = 30_000;
+    /** Lets a hand that just held the star to sleep move away before watching starts. */
+    private static final long REACH_WAKE_DELAY_MS = 10_000;
     private static volatile FrameKeys active;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable holdStar = () -> FrameAlarm.changePower(this, false);
@@ -31,6 +33,7 @@ public final class FrameKeys extends AccessibilityService {
     private final ControlBorder border = new ControlBorder(this);
     private final GestureFilter gestures = new GestureFilter();
     private final GestureHint hint = new GestureHint(this);
+    private ReachWake reach;
     private final Runnable controlIdle = () -> {
         control.leave();
         leftControl(true);
@@ -45,6 +48,7 @@ public final class FrameKeys extends AccessibilityService {
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                reach.stop();
                 FrameLights.pulse(context);
                 FrameAlarm.used(context);
             } else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
@@ -54,6 +58,7 @@ public final class FrameKeys extends AccessibilityService {
                 }
                 FrameLights.request(0);
                 FrameAlarm.asleep(context);
+                watchForReach();
             }
         }
     };
@@ -70,6 +75,7 @@ public final class FrameKeys extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         active = this;
+        if (reach == null) reach = new ReachWake(this, handler, () -> FrameAlarm.setPower(this, true));
         if (!observingScreen) {
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
             filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -78,7 +84,15 @@ public final class FrameKeys extends AccessibilityService {
             added.addDataScheme("package");
             registerReceiver(packages, added, Context.RECEIVER_NOT_EXPORTED);
             observingScreen = true;
+            // A service that starts while the screen is off never sees SCREEN_OFF.
             if (getSystemService(android.os.PowerManager.class).isInteractive()) FrameLights.pulse(this);
+            else watchForReach();
+        }
+    }
+
+    private void watchForReach() {
+        if (preferences(this).getBoolean(ReachWake.PREFERENCE, true)) {
+            reach.start(REACH_WAKE_DELAY_MS);
         }
     }
 
@@ -88,6 +102,7 @@ public final class FrameKeys extends AccessibilityService {
         handler.removeCallbacks(controlLights);
         border.hide();
         hint.hide();
+        if (reach != null) reach.stop();
         if (active == this) active = null;
         if (observingScreen) {
             unregisterReceiver(screen);
@@ -211,15 +226,24 @@ public final class FrameKeys extends AccessibilityService {
         }
         if (prefs.getBoolean(SWIPE_ARROWS, true)) hint.show(arrow);
         if (photoAppActive()) {
-            int direction = FrameKeyMap.direction(scan, display.getRotation(),
+            FrameKeyMap.Slideshow action = FrameKeyMap.slideshow(scan, display.getRotation(),
                     prefs.getBoolean("portrait", true), prefs.getBoolean("landscape", true));
-            if (direction != 0) {
+            if (action != null) {
                 lightKeys();
                 FrameAlarm.used(this);
-                handler.post(() -> inject(direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT));
+                handler.post(() -> slideshow(action));
             }
         }
         return true;
+    }
+
+    private void slideshow(FrameKeyMap.Slideshow action) {
+        switch (action) {
+            case NEXT: inject(KeyEvent.KEYCODE_DPAD_RIGHT); break;
+            case PREVIOUS: inject(KeyEvent.KEYCODE_DPAD_LEFT); break;
+            case BRIGHTER: FrameBrightness.step(this, 1); break;
+            case DIMMER: FrameBrightness.step(this, -1); break;
+        }
     }
 
     private void enteredControl() {
@@ -310,9 +334,15 @@ public final class FrameKeys extends AccessibilityService {
             Method inject = input.getClass().getMethod("injectInputEvent", InputEvent.class, int.class);
             long now = SystemClock.uptimeMillis();
             boolean delivered = true;
+            boolean dpad = key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                    || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT
+                    || key == KeyEvent.KEYCODE_DPAD_CENTER;
+            // As a keyboard key, an arrow in a text field goes to the input method,
+            // which keeps it for the cursor; a D-pad arrow moves on like a TV remote's.
+            int source = dpad ? InputDevice.SOURCE_DPAD : InputDevice.SOURCE_KEYBOARD;
             for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
                 KeyEvent event = new KeyEvent(now, now, action, key, 0, 0,
-                        -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
+                        -1, 0, 0, source);
                 if (!Boolean.TRUE.equals(inject.invoke(input, event, 0))) {
                     Log.w(TAG, "Android did not accept frame key " + key);
                     delivered = false;

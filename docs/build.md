@@ -59,9 +59,10 @@ openssl x509 -in platform.x509.pem -outform DER | sha256sum   # must print c8a2e
 ### Why the platform test key
 
 The GSI's own system apps are signed with AOSP's public test platform key.
-The Frame Controller and the defaults overlay must carry the same signature.
+The Frame Controller and the two overlays (`FrameDefaults`, `FrameFramework`)
+must carry the same signature.
 That gives the controller its system permissions (screen power, settings,
-accessibility) and lets Android accept the overlay. The key is public, so this
+accessibility) and lets Android accept the overlays. The key is public, so this
 adds no secret. It also means the frame's platform signature protects
 nothing; see [Before you start](../README.md#before-you-start).
 

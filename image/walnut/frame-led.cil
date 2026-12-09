@@ -27,3 +27,7 @@
 (allowx frame_led led_device (ioctl chr_file (0x6d01)))
 (allow platform_app frame_led_socket (sock_file (write)))
 (allow platform_app frame_led (unix_stream_socket (connectto)))
+(allow frame_led tsensor_device (chr_file (open read write getattr ioctl)))
+(allowx frame_led tsensor_device (ioctl chr_file (0x0005 0x0006)))
+(allow frame_led sysfs (dir (search)))
+(allow frame_led sysfs (file (open read write getattr)))

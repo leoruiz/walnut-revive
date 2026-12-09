@@ -39,7 +39,7 @@ this, because Android applies those only to apps in the system image.
 
 ## Keys and lights
 
-An Accessibility service, **Frame Controller hardware keys**, reads the touch
+An Accessibility service, **Frame buttons and gestures**, reads the touch
 keys and the hand-gesture sensor:
 
 - **Star** wakes the screen and opens the photo app. **Holding** it for a
@@ -47,7 +47,8 @@ keys and the hand-gesture sensor:
   (see [how it works](how-it-works.md)).
 - **Hand swipes** send Left/Right arrow keys, corrected for the frame's
   rotation, but only while the photo app is in front. Fotoo responds to
-  arrow keys; other apps may not. Up/down swipes do nothing here.
+  arrow keys; other apps may not. **Up** makes the screen one step brighter
+  and **down** one step dimmer (see [Brightness](#brightness)).
 - **+/−** pass through as volume keys.
 
 The sensor often reports a hand's return motion as a swipe the opposite way,
@@ -59,8 +60,8 @@ you after a swipe, instead of back across the sensor, avoids the echo.
 A small arrow in the bottom-right corner of the screen briefly shows each
 swipe the controller recognised, in the direction it was read (`GestureHint`).
 It always shows in control mode; elsewhere it shows for every recognised
-swipe, even one that does nothing on that screen, unless **Show swipe arrows
-outside control mode** is turned off. Dropped return motions show nothing.
+swipe, even one that does nothing on that screen, unless **Show swipe direction** is
+turned off. Dropped return motions show nothing.
 
 ### Control mode
 
@@ -79,24 +80,78 @@ arrow keys can't reach their buttons. In control mode (and for LAN `key`),
 the first arrow on such a screen selects its first button instead of moving
 (`FocusRepair`).
 
+Arrows and select are injected as D-pad keys (`SOURCE_DPAD`), as a TV remote
+sends them. Arrows from a keyboard source stay inside a focused text field to
+move its cursor, so control mode could not leave the frame name field; D-pad
+arrows move the cursor to one end and then move focus on.
+
 The controller injects a swipe's arrow only after its key handler has
 returned, as it does for LAN keys. In 0.6.3 it injected from inside the
 handler, and on frame 002 control-mode swipes then went no further than the
 first control or two of Frame settings; LAN keys on the same screen worked.
 
-Each can be turned off in Frame settings. The controller re-enables the
-service at every boot unless Key Mapper's service is on. Turning the service
-off in Android's Accessibility settings therefore lasts only until the next
-boot; use Frame settings instead.
+Each can be turned off in Frame settings, under **Buttons and gestures**. The
+controller re-enables the service at every boot unless Key Mapper's service
+is on. Turning the service off in Android's Accessibility settings therefore
+lasts only until the next boot; use Frame settings instead.
 
-**Light buttons after a press or swipe** sets how long the key backlight
-stays on (0–60 s), through the `frame-led` helper in the image.
+**Light up buttons when used** keeps the key backlight on for a few
+seconds after a press or swipe (0–60 s over the LAN), through the
+`frame-led` helper in the image.
+
+### Wake by reaching
+
+With **Wake when a hand is near** on (the default), hold a hand about
+5–15 cm in front of the sensor for a second or two and the frame wakes. It
+starts watching 10 s after the screen turns off, or after the controller
+starts while the screen is off, and stops when the screen turns on. The
+sensor can't detect swipes and proximity at once, so swipes do nothing while
+the screen is off; Star still wakes it.
+
+In proximity mode the sensor raises no interrupt, so nothing can wake a
+suspended processor. From screen-off until the screen turns on again, the
+controller holds a partial wake lock (a timer alone would not count the
+10 s while the processor is suspended) and `frame-led` reads the sensor once
+a second; two near readings in a row wake the screen, so a hand passing by
+doesn't. The processor stays idle rather than suspended while the screen is
+off. Lenovo's stock software switched the sensor to proximity when the frame
+slept in the same way. Turn the setting off to let the processor suspend
+overnight.
+
+## Brightness
+
+**Automatic brightness** (Frame settings, on the LAN `auto_brightness`)
+uses the front light sensor with Lenovo's stock lux-to-brightness curve,
+from the image's `FrameFramework` overlay. A swipe up or down then adjusts
+the curve the way Android's brightness slider does: the adjustment holds
+until the room light changes a lot or the screen has been off for a while.
+With it off, the screen holds a fixed level, and swipes and the LAN
+`brightness` command change that level. Swipes step through 9, 20, 35, 55,
+80, 110, 145, 185 and 235.
+
+## Name
+
+The frame's name, shown to Bluetooth devices and as Android's device name,
+is **Lenovo Smart Frame** until changed in Frame settings or with the LAN
+`set_name` (up to 40 characters). Both names change together. The **Name**
+button opens a text box, which needs a keyboard or mouse; gestures can't
+type, so use the LAN to rename a frame without one.
 
 ## Schedule
 
-**Frame settings › Schedule** turns the screen off at **Sleep** and on at
-**Wake**, on the selected days, in the given time zone. A sleep time earlier
-than wake means the next day. Wake also opens the photo app. Exact alarms
+The **Schedule** row in Frame settings shows the current schedule (for
+example "Sleep 22:00, wake 07:00 every day") and opens its own page. There,
+**Sleep on a schedule** turns the screen off at **Sleep** and on at **Wake**,
+waking on the days under **Wake on**, in the chosen time zone. A sleep time
+earlier than wake means the next day. Nothing changes until **Save**; Back
+leaves without saving. The page shows the next change, for example "Next:
+sleep today at 22:00".
+
+Sleep and Wake open an hour : minute picker in 5-minute steps. Up makes the
+time later and down earlier, left and right switch between hours and minutes,
+**+** keeps the time and **−** cancels; Save and Cancel buttons are there for a
+mouse. Time zone opens a list with the current zone selected. The schedule
+page keeps the main screen short, since gestures move one row at a time. Wake also opens the photo app. Exact alarms
 drive it, so it works while the screen is off. Turn off the photo app's own
 schedule so the two don't fight.
 
@@ -107,7 +162,7 @@ otherwise turn the screen back off at start when it was off at shutdown (the
 dark until its next scheduled wake. The controller clears that setting at boot
 and turns the screen back on a few seconds after SystemUI's nap.
 
-Waking the frame during sleep hours (Star or the LAN `wake`) is temporary: it
+Waking the frame during sleep hours (Star, reaching or the LAN `wake`) is temporary: it
 turns off again 30 minutes after the last key, swipe or wake, unless the
 scheduled wake comes first. The LAN `stay_awake` command suspends this until
 the frame next turns off or restarts.
@@ -124,12 +179,12 @@ automation on your own network. It is off by default.
   proves both sides know it. The frame then issues the client a random
   credential. Every request and response is encrypted with AES-GCM under
   keys derived for that connection.
-- **Forget paired LAN clients** revokes all credentials.
+- **Remove paired devices** revokes all credentials.
 
 To pair:
 
-1. Frame settings › **Enable LAN control on private Wi-Fi**, then **Pair a
-   LAN client**. The frame shows its address and a code.
+1. Frame settings › **Remote control on home Wi-Fi**, then **Pair a phone
+   or computer**. The frame shows its address and a code.
 2. On the computer, with `frame-lan-client.jar` from `controller/build.sh`
    and Java 8 or newer, type the code when asked:
 
@@ -147,18 +202,20 @@ java -jar frame-lan-client.jar send FRAME_IP ~/.frame.key '{"action":"status"}'
 
 | Action | Fields | Effect |
 |---|---|---|
-| `status` | | Screen state, photo app and whether it's in front, time zone, volume, brightness, last sleep reason, `stay_awake`, `night_sleep_at` (UTC, or null) |
+| `status` | | Screen state, photo app and whether it's in front, time zone, volume, `name`, `brightness` (the fixed level), `brightness_on_screen`, `auto_brightness`, last sleep reason, `stay_awake`, `night_sleep_at` (UTC, or null) |
 | `open` | | Open the photo app |
 | `wake` / `sleep` | | Screen on (and open the photo app) / screen off |
 | `stay_awake` | `value` true/false | Keep a night-time wake on until the frame next turns off |
 | `next` / `previous` | | Arrow key to the photo app |
 | `key` | `key` `up`/`down`/`left`/`right`/`select`/`back` | The key to whatever is in front, as in control mode (screen must be on). For a future phone remote relayed by Switchboard |
 | `volume` | `value` 0–max | Media volume |
-| `brightness` | `value` 1–255 | Screen brightness |
+| `brightness` | `value` 1–255 | Screen brightness (with automatic brightness on, an adjustment to the curve) |
+| `auto_brightness` | `value` true/false | Automatic brightness on or off |
+| `set_name` | `name` | Frame name, 1–40 characters |
 | `orientation` | `value` -1–3 | -1 auto-rotate, 0–3 fixed rotation |
 | `screen_timeout` | `seconds` 30–86400 | Screen-off timeout |
 | `set_system_zone` | `zone`, e.g. `"Europe/Madrid"` | Time zone |
-| `inputs` / `set_input` | `name` (`star`, `volume`, `portrait`, `landscape`), `enabled` | Read or switch key handling |
+| `inputs` / `set_input` | `name` (`star`, `volume`, `portrait`, `landscape`, `swipe_arrows`, `reach_wake`), `enabled` | Read or switch key handling |
 | `lights` | `seconds` 0–60 | Key backlight time; lights them now |
 | `photo_apps` / `set_photo_app` | `package` | List or choose the photo app |
 | `schedule` / `set_schedule` | `enabled`, `wake`, `sleep` (`HH:mm`), `zone`, `days` (bit mask, Monday = 1 … Sunday = 64) | Read or set the schedule |

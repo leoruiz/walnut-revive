@@ -52,6 +52,7 @@ public final class FrameAlarm extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             FrameLan.sync(context);
             PhotoApp.grantPermissions(context);
+            FrameName.ensure(context);
         }
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             FrameKeys.ensureEnabled(context);

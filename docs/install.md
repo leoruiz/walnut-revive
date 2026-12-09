@@ -194,13 +194,14 @@ Then two dim icons appear in the bottom-right corner: **Open photos** and
    controller grants it location and photo access, so it doesn't ask.
 3. **Frame settings:** open it from the Frame Home icon or with
    `adb -s $S shell am start -n app.ruiz.framecontroller/.FrameActivity`.
-   - Turn on **Enable Frame Controller hardware keys in Accessibility** if
-     it's offered. The controller also re-enables this at every boot.
+   - If **Turn on buttons and gestures** shows, select it and enable
+     **Frame buttons and gestures**. The controller also re-enables this at
+     every boot.
    - **Photo app** picks the app that Star, unlock and the schedule open.
-   - **Schedule:** set wake and sleep times, your time zone and days, then
-     **Save schedule**. Turn off the photo app's own sleep schedule so the
+   - **Schedule:** open it, turn on **Sleep on a schedule**, set the sleep
+     and wake times, wake days and time zone, then **Save**. Turn off the photo app's own sleep schedule so the
      two don't fight.
-   - **LAN control:** see [controller.md](controller.md#lan-remote).
+   - **Remote control:** see [controller.md](controller.md#lan-remote).
 4. **Rotation:** with **Auto-rotate** on, the picture follows the frame when
    you turn it.
 
@@ -289,7 +290,8 @@ ADB="adb -s $S" tools/measure-boot.sh boot-log
   and both icons. Use **Frame settings › Photo app** or reinstall the app from
   Play.
 - **Swipes or Star stopped working.** Reboot; the controller re-enables its
-  key service at boot. Check that **Frame settings** has the keys enabled.
+  key service at boot. Check the toggles under **Frame settings › Buttons
+  and gestures**.
 - **Returning to Lenovo's software** needs Lenovo's Windows factory-restore
   package from the XDA thread. It is not part of this project, and its
   low-level recovery path was not tested here.

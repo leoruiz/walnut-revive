@@ -46,9 +46,10 @@ resetprop_phh ro.product.cpu.abilist arm64-v8a
 resetprop_phh ro.product.cpu.abilist32 ''
 # Gesture sensor (APDS-9500) IR LED. Lenovo's kernel drives it at 0x0f, and the
 # glass reflects enough of it to blind the sensor to most swipes; 0x07 sees
-# nearly every one. The kernel only rewrites it on a sensor mode change, which
-# Frame OS never makes. init may not write sysfs, so this runs here. See
-# docs/how-it-works.md.
+# nearly every one. The kernel rewrites it on every sensor mode change, so the
+# frame-led helper (user system), which switches to proximity mode for
+# reach-to-wake, owns it from here and restores 07 after each switch back.
+# init may not write sysfs, so this runs here. See docs/how-it-works.md.
 LED=/sys/bus/i2c/devices/0-0073/led_current
-[ -e $LED ] && echo 07 > $LED
+[ -e $LED ] && echo 07 > $LED && chown system:system $LED
 exit 0

@@ -14,6 +14,9 @@ java -cp out/classes:out/tests app.ruiz.framecontroller.StatusApiTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameScheduleTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.NightWakeTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.FrameKeyMapTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.FrameBrightnessTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.FrameNameTest
+java -cp out/classes:out/tests app.ruiz.framecontroller.ScheduleTextTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.GestureFilterTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.ControlModeTest
 java -cp out/classes:out/tests app.ruiz.framecontroller.PhotoAppListTest

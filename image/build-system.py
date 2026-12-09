@@ -314,18 +314,19 @@ def apk_check(tools, apk, package, platform):
                 f"{apk} is not signed with the platform key")
 
 
-def build_overlay(args, work):
-    """FrameDefaults: turns auto-rotate on for a fresh install."""
+def build_overlay(args, work, directory, package):
+    """A platform-signed static resource overlay from image/<directory>."""
     tools = args.build_tools
-    overlay = HERE / "overlay"
-    run(tools / "aapt2", "compile", "--dir", overlay / "res", "-o", work / "overlay.zip")
+    overlay = HERE / directory
+    compiled = work / f"{directory}.zip"
+    unsigned = work / f"{directory}-unsigned.apk"
+    run(tools / "aapt2", "compile", "--dir", overlay / "res", "-o", compiled)
     run(tools / "aapt2", "link", "--manifest", overlay / "AndroidManifest.xml", "-I", args.android_jar,
-        "--no-resource-deduping", "--no-resource-removal", "-o", work / "overlay-unsigned.apk",
-        work / "overlay.zip")
-    apk = work / "FrameDefaults.apk"
+        "--no-resource-deduping", "--no-resource-removal", "-o", unsigned, compiled)
+    apk = work / f"{directory}.apk"
     run(tools / "apksigner", "sign", "--v4-signing-enabled", "false", "--key", args.platform_key,
-        "--cert", args.platform_cert, "--out", apk, work / "overlay-unsigned.apk")
-    apk_check(tools, apk, "app.ruiz.frame.defaults", platform=True)
+        "--cert", args.platform_cert, "--out", apk, unsigned)
+    apk_check(tools, apk, package, platform=True)
     return apk
 
 
@@ -438,8 +439,12 @@ def main():
         controller_dir = "/system/product/app/FrameController"
         image.mkdir(controller_dir, stamp)
         image.add(args.controller, f"{controller_dir}/FrameController.apk", 0o644, 0, 0, SYSTEM_FILE, stamp)
-        image.add(build_overlay(args, work), "/system/product/overlay/FrameDefaults.apk",
-                  0o644, 0, 0, SYSTEM_FILE, stamp)
+        # FrameDefaults: auto-rotate on for a fresh install. FrameFramework: automatic
+        # brightness with Lenovo's curve.
+        for directory, package, name in (("overlay", "app.ruiz.frame.defaults", "FrameDefaults"),
+                                         ("framework-overlay", "app.ruiz.frame.framework", "FrameFramework")):
+            image.add(build_overlay(args, work, directory, package), f"/system/product/overlay/{name}.apk",
+                      0o644, 0, 0, SYSTEM_FILE, stamp)
         image.add(build_frame_led(work), "/system/bin/frame-led", 0o755, 0, 0,
                   "u:object_r:frame_led_exec:s0", stamp)
         for name, path, mode, gid, label in (

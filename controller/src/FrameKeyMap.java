@@ -23,10 +23,18 @@ final class FrameKeyMap {
         return CLOCKWISE[Math.floorMod(body - rotation, 4)];
     }
 
-    /** Photo navigation: 1 next, -1 previous, 0 ignored. */
-    static int direction(int scan, int rotation, boolean portrait, boolean landscape) {
-        if (!(rotation % 2 == 0 ? portrait : landscape)) return 0;
+    enum Slideshow { NEXT, PREVIOUS, BRIGHTER, DIMMER }
+
+    /** What a swipe does in the slideshow, or null if gestures are off for this orientation. */
+    static Slideshow slideshow(int scan, int rotation, boolean portrait, boolean landscape) {
+        if (!(rotation % 2 == 0 ? portrait : landscape)) return null;
         Arrow arrow = arrow(scan, rotation);
-        return arrow == Arrow.RIGHT ? 1 : arrow == Arrow.LEFT ? -1 : 0;
+        if (arrow == null) return null;
+        switch (arrow) {
+            case RIGHT: return Slideshow.NEXT;
+            case LEFT: return Slideshow.PREVIOUS;
+            case UP: return Slideshow.BRIGHTER;
+            default: return Slideshow.DIMMER;
+        }
     }
 }

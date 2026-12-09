@@ -224,6 +224,9 @@ public final class FrameLan extends Service {
 
     private static String base64(byte[] value) { return Base64.encodeToString(value, Base64.NO_WRAP); }
 
+    private static final String[] INPUTS = {"star", "volume", "portrait", "landscape",
+            FrameKeys.SWIPE_ARROWS, ReachWake.PREFERENCE};
+
     private JSONObject command(JSONObject data) throws Exception {
         AudioManager audio = getSystemService(AudioManager.class);
         PowerManager power = getSystemService(PowerManager.class);
@@ -246,7 +249,10 @@ public final class FrameLan extends Service {
                                 Settings.System.SCREEN_OFF_TIMEOUT, -1))
                         .put("keyguard_showing", getSystemService(KeyguardManager.class).isKeyguardLocked())
                         .put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC))
-                        .put("brightness", Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128))
+                        .put("name", FrameName.get(this))
+                        .put("brightness", FrameBrightness.setting(this))
+                        .put("brightness_on_screen", FrameBrightness.onScreen(this))
+                        .put("auto_brightness", FrameBrightness.automatic(this))
                         .put("stay_awake", new ScheduleStore(this).stayAwake())
                         .put("night_sleep_at", nullable(nightSleepAt()));
             case "open":
@@ -292,9 +298,16 @@ public final class FrameLan extends Service {
                         range(data, "value", 0, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
                 break;
             case "brightness":
-                if (!Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS,
-                        range(data, "value", 1, 255))) throw new IllegalStateException();
+                if (!FrameBrightness.set(this, range(data, "value", 1, 255))) throw new IllegalStateException();
                 break;
+            case "auto_brightness":
+                Object automatic = data.get("value");
+                if (!(automatic instanceof Boolean)) throw new IllegalArgumentException();
+                if (!FrameBrightness.setAutomatic(this, (Boolean) automatic)) throw new IllegalStateException();
+                return result.put("auto_brightness", automatic);
+            case "set_name":
+                if (!FrameName.set(this, data.getString("name"))) throw new IllegalStateException();
+                return result.put("name", FrameName.get(this));
             case "orientation":
                 int rotation = range(data, "value", -1, 3);
                 if (rotation >= 0 && !Settings.System.putInt(getContentResolver(),
@@ -303,13 +316,13 @@ public final class FrameLan extends Service {
                         rotation < 0 ? 1 : 0)) throw new IllegalStateException();
                 break;
             case "inputs":
-                for (String key : new String[]{"star", "volume", "portrait", "landscape"}) {
+                for (String key : INPUTS) {
                     result.put(key, keys.getBoolean(key, true));
                 }
                 return result.put("light_seconds", keys.getInt("light_seconds", FrameLights.DEFAULT_SECONDS));
             case "set_input":
                 String name = data.getString("name");
-                if (!Arrays.asList("star", "volume", "portrait", "landscape").contains(name)
+                if (!Arrays.asList(INPUTS).contains(name)
                         || !keys.edit().putBoolean(name, data.getBoolean("enabled")).commit()) throw new IllegalArgumentException();
                 break;
             case "lights":

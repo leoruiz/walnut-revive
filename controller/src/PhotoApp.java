@@ -8,8 +8,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.os.Process;
-import android.os.UserHandle;
 import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,21 +60,12 @@ final class PhotoApp {
         }
         List<String> missing = PhotoAppGrants.missing(requested, held.toArray(new String[0]));
         if (missing.isEmpty()) return;
-        try {
-            java.lang.reflect.Method grant = PackageManager.class.getMethod(
-                    "grantRuntimePermission", String.class, String.class, UserHandle.class);
-            for (String permission : missing) {
-                try {
-                    grant.invoke(pm, packageName, permission, Process.myUserHandle());
-                } catch (java.lang.reflect.InvocationTargetException refused) {
-                    // One refusal (e.g. a restricted permission) must not block the rest.
-                    Log.w(TAG, "Could not grant " + permission + " to " + packageName, refused.getCause());
-                }
-            }
-            Log.i(TAG, "Granted " + missing + " to " + packageName);
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.e(TAG, "Could not grant permissions to " + packageName, error);
+        // One refusal (e.g. a restricted permission) must not block the rest.
+        List<String> granted = new ArrayList<>();
+        for (String permission : missing) {
+            if (RuntimeGrant.grant(pm, packageName, permission)) granted.add(permission);
         }
+        if (!granted.isEmpty()) Log.i(TAG, "Granted " + granted + " to " + packageName);
     }
 
     static String label(Context context) {

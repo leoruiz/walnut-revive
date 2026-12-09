@@ -20,14 +20,16 @@ Afterwards it verifies each written file's mode, owner and SELinux label.
   `0-0073`; it can also act as a proximity sensor, but only one mode at a
   time, and Lenovo's stock service switched modes through
   `/dev/apds_ps_dev`. Proximity reacts to a hand within about 10–15 cm, not
-  to a person walking up. Frame OS leaves it in gesture mode. Wi-Fi and
+  to a person walking up. Frame OS keeps it in gesture mode while the screen
+  is on and switches it to proximity while off, for
+  [reach-to-wake](controller.md#wake-by-reaching). Wi-Fi and
   Bluetooth come from MediaTek.
 - Ambient light sensor: a ROHM BH1749 RGB sensor at I²C `0-0038`, exposed to
   Android as a standard light sensor (lux only). It works with the stock
-  kernel: a lamp moved it from about 1 to 22,700 lux. Android's automatic
-  brightness doesn't use it yet (the display manager reports no light sensor
-  assigned), but an app can read it directly. Lenovo's own lux-to-brightness
-  curve is in stock `framework-res.apk`.
+  kernel: a lamp moved it from about 1 to 22,700 lux. Frame OS drives
+  Android's automatic brightness from it with Lenovo's own lux-to-brightness
+  curve from stock `framework-res.apk` (see
+  [Automatic brightness](#automatic-brightness)).
 - Accelerometer (Kionix KXTJ2): Android's auto-rotate works as is.
 - Two 2 W speakers behind a TI TAS5782M amplifier: they work as is. The
   GSI's Bluetooth can be switched to receive audio, but these speakers make
@@ -237,8 +239,26 @@ prompt once. SELinux and verity stay enforcing; only the notices go.
 
 `frame-led` is a small static helper. It runs as its own SELinux domain
 (`frame_led.cil`, added to the system policy) with just enough access to
-send the key-backlight command to `/dev/as9061d`. The controller
-asks it over a socket to light the keys after a press or swipe.
+send the key-backlight command to `/dev/as9061d` and to switch and read the
+gesture sensor. The controller asks it over a socket to light the keys
+after a press or swipe, and to watch for a hand while the screen is off.
+
+For a watch, `frame-led` switches the APDS-9500 to proximity with
+`ioctl(/dev/apds_ps_dev, 5, 1)` (`6, 1` is gesture mode; an argument of 0
+fails with EPERM). It reads `ps_raw_data` from the sensor's `showvip` file
+once a second, after setting the LED current to `02`. Glass reflection
+grows with the current: with nothing in front, the sensor reads 0x65–0x69 at
+the kernel's 0x0f and 0x44 at the gesture setting 07, so the first 0.6.4
+build, which left the current at 0x0f, woke the frame on every watch. At 02
+the empty room reads 0x00–0x13, a person walking past at most 0x24, a hand
+at 10–15 cm 0x42–0x60 and at 5 cm 0xA0 or more, so 0x40 or more counts as
+near. The controller starts a watch 10 s after the screen turns off, so the
+hand that just put the frame to sleep has moved away. Two near readings in a
+row answer the controller, and any hangup ends the watch; either way the
+sensor goes back to gesture mode. Proximity mode raises no interrupt or
+input event on this kernel, hence the polling and the controller's wake
+lock (the frame otherwise suspends with the screen off). Lenovo's
+`tsensor.default.so` likewise only switches modes; it has no detection code.
 
 ### Gesture sensor LED
 
@@ -251,9 +271,10 @@ The 2020 kernel source records 7 ("~100 mA") as the driver's default, though
 its register tables write 0x15.
 
 `rw-system.sh` writes `07` to `/sys/bus/i2c/devices/0-0073/led_current` at
-boot. The kernel rewrites the register only when the sensor changes mode
-(its sleep watchdog just suspends and resumes it), which Frame OS never
-does. The write can't go in an init `.rc` file: the policy has
+boot and hands the file to the `system` user. The kernel resets the register
+to 0x0f whenever the sensor changes mode (its sleep watchdog just suspends
+and resumes it), so `frame-led` writes the current each mode needs after every switch:
+`02` for proximity and `07` for gestures. The boot write can't go in an init `.rc` file: the policy has
 `neverallow init sysfs:file { open write }`. `rw-system.sh` runs as
 `phhsu_daemon`, which may write it.
 
@@ -263,10 +284,25 @@ than the screen. With the frame upright in portrait, a hand moving right is
 keys for the current rotation and drops the sensor's echo of a returning
 hand (see [controller.md](controller.md#keys-and-lights)).
 
-### Auto-rotate on by default
+### Auto-rotate and automatic brightness on by default
 
-The `FrameDefaults` overlay turns on accelerometer rotation for a fresh data
-partition, so the picture follows the frame's orientation.
+The `FrameDefaults` overlay turns on accelerometer rotation and automatic
+brightness for a fresh data partition, so the picture follows the frame's
+orientation and the room's light. An existing data partition keeps its
+setting; switch it in Frame settings or with the LAN `auto_brightness`.
+
+### Automatic brightness
+
+The GSI doesn't declare automatic brightness for this device, so Android
+never assigned the light sensor. The static `FrameFramework` overlay
+(`image/framework-overlay`) puts back Lenovo's stock values from
+`framework-res.apk`: the lux levels 5–290 mapped to backlight 9–235,
+brightening and darkening thresholds of 10% and 20%, 3 s debounce each way,
+a 250 ms sensor rate, and minimum, default and maximum brightness of 9, 102
+and 235. It must be in the image: an overlay installed later in `/data`
+resolves, but the display manager reads these values before such overlays
+apply. Check with `dumpsys display`: `mUseSoftwareAutoBrightnessConfig=true`
+and a `LIGHT` sensor in `mLightSensor`.
 
 ### USB debugging always on
 
