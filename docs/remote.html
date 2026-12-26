@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Wi-Fi Remote — Smart Frame Guide</title>
+  <meta name="description" content="Set up and use the optional encrypted home Wi-Fi remote on your Smart Frame to control photos, brightness, sleep/wake, schedule, and keys from a computer or home automation.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Smart Frame</span>
+      </a>
+      <nav class="nav" aria-label="Remote guide sections">
+        <a href="index.html">← Owner's Guide</a>
+        <a href="#privacy">How it works</a>
+        <a href="#pairing">Pairing</a>
+        <a href="#commands">Commands</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero hero-compact">
+      <div class="container">
+        <p class="eyebrow">Optional feature</p>
+        <h1>Home Wi-Fi Remote</h1>
+        <p class="lead">
+          Control your frame from a computer, script, or home automation — check its status,
+          flip photos, sleep or wake the screen, adjust brightness, or update its schedule over
+          your local network.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#pairing">Pair a computer</a>
+          <a class="btn btn-secondary" href="#commands">See all commands</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy & Security -->
+    <section id="privacy" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Local &amp; private</p>
+          <h2>Off by default. Stays on your home network.</h2>
+        </div>
+
+        <div class="feature-grid feature-grid-top">
+          <article class="card feature-card">
+            <div class="feature-icon" aria-hidden="true">🏠</div>
+            <h3>Home Wi-Fi only</h3>
+            <p>
+              The frame listens on TCP port <code>8765</code> and only accepts connections from
+              devices on the exact same private Wi-Fi subnet. No cloud accounts, no internet
+              exposure, and VPN tunnels are ignored.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon" aria-hidden="true">🔐</div>
+            <h3>6-character pairing &amp; encryption</h3>
+            <p>
+              Pairing uses a short code shown on the frame (valid for two minutes and five tries).
+              The code is never sent over the network — once verified, the frame issues a private
+              key file and every command is encrypted with AES-GCM.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon" aria-hidden="true">🧹</div>
+            <h3>One-tap revoke</h3>
+            <p>
+              Want to disconnect every paired device? Open <strong>Frame Settings › Remote control ›
+              Remove paired devices</strong> — all issued credentials stop working immediately.
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon" aria-hidden="true">🎛️</div>
+            <h3>Full control without a mouse</h3>
+            <p>
+              Even things that are awkward without a keyboard — like renaming the frame or
+              changing its schedule — take a single JSON command from your computer.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pairing Steps -->
+    <section id="pairing" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">3-step setup</p>
+          <h2>Pair your computer</h2>
+          <p class="section-intro">
+            You'll need Java 8 or newer on your computer and the small
+            <code>frame-lan-client.jar</code> tool (built from the
+            <a href="https://github.com/leoruiz/walnut-revive/blob/main/docs/build.md#build-the-controller">controller project</a>).
+          </p>
+        </div>
+
+        <ol class="setup-grid setup-grid-three">
+          <li class="card step-card">
+            <span class="step-num">1</span>
+            <h3>Enable remote control</h3>
+            <p>
+              On the frame, open <strong>Frame Settings › Remote control</strong> and turn on
+              <strong>Remote control on home Wi-Fi</strong>.
+            </p>
+          </li>
+
+          <li class="card step-card">
+            <span class="step-num">2</span>
+            <h3>Show the pairing code</h3>
+            <p>
+              Select <strong>Pair a phone or computer</strong>. The frame displays its local IP
+              address and a one-time 6-character code.
+            </p>
+          </li>
+
+          <li class="card step-card">
+            <span class="step-num">3</span>
+            <h3>Pair from your computer</h3>
+            <p>
+              Run the pair command and enter the 6-character code when prompted. Keep the saved
+              key file private (<code>chmod 600</code>).
+            </p>
+          </li>
+        </ol>
+
+        <div class="code-card">
+          <div class="code-card-head">Pair once, then send commands</div>
+          <pre><code># 1. Pair and save your frame's credential
+java -jar frame-lan-client.jar pair 192.168.1.50 ~/.frame.key
+
+# 2. Check frame status
+java -jar frame-lan-client.jar send 192.168.1.50 ~/.frame.key '{"action":"status"}'
+
+# 3. Put the frame to sleep, wake it, or jump to the next photo
+java -jar frame-lan-client.jar send 192.168.1.50 ~/.frame.key '{"action":"sleep"}'
+java -jar frame-lan-client.jar send 192.168.1.50 ~/.frame.key '{"action":"wake"}'
+java -jar frame-lan-client.jar send 192.168.1.50 ~/.frame.key '{"action":"next"}'</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Commands Reference -->
+    <section id="commands" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Command reference</p>
+          <h2>Everything you can send</h2>
+          <p class="section-intro">
+            Every request is a single JSON object. Responses return JSON with the updated state.
+          </p>
+        </div>
+
+        <div class="table-wrap card">
+          <table class="cmd-table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Example payload</th>
+                <th>What it does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>status</code></td>
+                <td><code>{"action":"status"}</code></td>
+                <td>Returns screen state, active photo app, brightness, auto-brightness, volume, name, time zone, and night-wake timer.</td>
+              </tr>
+              <tr>
+                <td><code>open</code></td>
+                <td><code>{"action":"open"}</code></td>
+                <td>Brings your photo app straight to the front.</td>
+              </tr>
+              <tr>
+                <td><code>wake</code> / <code>sleep</code></td>
+                <td><code>{"action":"wake"}</code></td>
+                <td>Turns the screen on (and opens photos) or turns the screen off.</td>
+              </tr>
+              <tr>
+                <td><code>stay_awake</code></td>
+                <td><code>{"action":"stay_awake","value":true}</code></td>
+                <td>Keeps a night-time wake on past 30 minutes until the frame next turns off or restarts.</td>
+              </tr>
+              <tr>
+                <td><code>next</code> / <code>previous</code></td>
+                <td><code>{"action":"next"}</code></td>
+                <td>Advances or goes back a photo in the slideshow.</td>
+              </tr>
+              <tr>
+                <td><code>key</code></td>
+                <td><code>{"action":"key","key":"select"}</code></td>
+                <td>Sends <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>select</code>, or <code>back</code> to whatever is on screen (like Control Mode).</td>
+              </tr>
+              <tr>
+                <td><code>brightness</code></td>
+                <td><code>{"action":"brightness","value":120}</code></td>
+                <td>Sets brightness (<code>1–255</code>), or nudges the curve when automatic brightness is on.</td>
+              </tr>
+              <tr>
+                <td><code>auto_brightness</code></td>
+                <td><code>{"action":"auto_brightness","value":true}</code></td>
+                <td>Turns automatic room-light brightness on or off.</td>
+              </tr>
+              <tr>
+                <td><code>volume</code></td>
+                <td><code>{"action":"volume","value":5}</code></td>
+                <td>Sets media volume (<code>0</code> to max).</td>
+              </tr>
+              <tr>
+                <td><code>schedule</code> / <code>set_schedule</code></td>
+                <td><code>{"action":"set_schedule","enabled":true,"wake":"07:00","sleep":"21:00","zone":"America/Denver","days":127}</code></td>
+                <td>Reads or updates the daily sleep/wake schedule (<code>days</code> bitmask: Mon = 1 … Sun = 64, <code>127</code> = every day).</td>
+              </tr>
+              <tr>
+                <td><code>set_name</code></td>
+                <td><code>{"action":"set_name","name":"Living Room Frame"}</code></td>
+                <td>Renames the frame (1–40 characters; updates both device and Bluetooth name).</td>
+              </tr>
+              <tr>
+                <td><code>orientation</code></td>
+                <td><code>{"action":"orientation","value":-1}</code></td>
+                <td><code>-1</code> for auto-rotate, or <code>0–3</code> to lock a fixed orientation.</td>
+              </tr>
+              <tr>
+                <td><code>set_system_zone</code></td>
+                <td><code>{"action":"set_system_zone","zone":"America/Denver"}</code></td>
+                <td>Changes the frame's system time zone.</td>
+              </tr>
+              <tr>
+                <td><code>inputs</code> / <code>set_input</code></td>
+                <td><code>{"action":"set_input","name":"reach_wake","enabled":true}</code></td>
+                <td>Reads or toggles <code>star</code>, <code>volume</code>, <code>portrait</code>, <code>landscape</code>, <code>swipe_arrows</code>, or <code>reach_wake</code>.</td>
+              </tr>
+              <tr>
+                <td><code>lights</code></td>
+                <td><code>{"action":"lights","seconds":5}</code></td>
+                <td>Sets how long the touch buttons stay lit (<code>0–60</code> seconds) and lights them immediately.</td>
+              </tr>
+              <tr>
+                <td><code>photo_apps</code> / <code>set_photo_app</code></td>
+                <td><code>{"action":"set_photo_app","package":"com.bo.fotoo"}</code></td>
+                <td>Lists installed apps or chooses which app opens as your photo frame.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <a href="index.html">← Back to Smart Frame Owner's Guide</a>
+      </p>
+      <p class="footer-links">
+        Protocol details &amp; client source:
+        <a href="https://github.com/leoruiz/walnut-revive/blob/main/docs/controller.md#lan-remote">walnut-revive on GitHub</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

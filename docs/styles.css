@@ -126,6 +126,15 @@ a:hover {
   color: var(--ink);
 }
 
+.nav a.nav-secondary {
+  color: var(--walnut);
+  font-weight: 600;
+}
+
+.hero-compact {
+  padding: clamp(3rem, 5vw, 4.4rem) 0 clamp(2.4rem, 4vw, 3.2rem);
+}
+
 /* Hero */
 .hero {
   padding: clamp(3.2rem, 6vw, 5.2rem) 0 clamp(3rem, 5vw, 4.5rem);
@@ -1014,6 +1023,119 @@ h4 {
   margin-bottom: 0.8rem;
 }
 
+.feature-grid-top {
+  margin-top: 0;
+}
+
+/* Remote callout banner */
+.remote-callout {
+  margin-top: 2.2rem;
+  padding: 1.85rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+
+.remote-callout h3 {
+  margin: 0.15rem 0 0.35rem;
+}
+
+.remote-callout p {
+  margin: 0;
+  color: var(--ink-muted);
+  max-width: 54ch;
+  font-size: 0.96rem;
+}
+
+/* Remote page additions */
+.setup-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.code-card {
+  margin-top: 1.8rem;
+  background: var(--surface-dark);
+  color: #e6edf6;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.code-card-head {
+  padding: 0.8rem 1.35rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9cb0c9;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.code-card pre {
+  margin: 0;
+  padding: 1.35rem;
+  overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: rgba(26, 25, 23, 0.06);
+  padding: 0.12em 0.38em;
+  border-radius: 6px;
+}
+
+.code-card code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.cmd-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.cmd-table th,
+.cmd-table td {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.cmd-table th {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-subtle);
+  background: var(--bg);
+}
+
+.cmd-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cmd-table td:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cmd-table td:nth-child(2) code {
+  word-break: break-word;
+}
+
 /* FAQ */
 .faq-list {
   display: flex;
@@ -1121,6 +1243,7 @@ h4 {
   }
 
   .setup-grid,
+  .setup-grid-three,
   .feature-grid {
     grid-template-columns: 1fr;
   }
