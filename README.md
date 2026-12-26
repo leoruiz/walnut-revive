@@ -6,6 +6,11 @@ frame's Android 10 system with LineageOS 20 (Android 13), Google Play and a
 small controller, then runs any photo app from the Play Store. It was built
 for [Fotoo](https://play.google.com/store/apps/details?id=com.bo.fotoo).
 
+**Already have a converted frame?** Open the
+[Owner's Guide](https://leoruiz.github.io/walnut-revive/) for first-time
+Wi-Fi/photo setup, hand gestures, blue-border Control Mode, reach to wake,
+and the sleep schedule.
+
 **This repository contains build scripts and documentation only.** It
 contains no system images, Lenovo files, Google apps or signing keys. You
 download the public inputs, check their pinned hashes and build your own image.
